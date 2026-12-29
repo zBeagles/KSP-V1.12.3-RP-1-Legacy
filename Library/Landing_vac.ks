@@ -29,7 +29,7 @@
 ////////////////////////////////////////////////////////////////
 
 Function ff_SuBurn {
-	Parameter EngISP, EngThrust, ThrottelStartUp is 0.1, SafeAlt is 5, EndVelocity is (-1.5). // end velocity must be negative
+	Parameter EngISP, EngThrust, ThrottelStartUp is 0.1, SafeAlt is 5, EndVelocity is (-1.5), flameoutoffset is 0. // end velocity must be negative to land
 	Lock Throttle to 0.0.
 	local Flight_Arr is lexicon().
 	local Grav_Arr is ff_Gravity().
@@ -52,10 +52,13 @@ Function ff_SuBurn {
 	}
 	//Burn Height has been reached start the burn
 	Local breakloop is 0.
+	Lock Throttle to 1.0.
+	Wait ThrottelStartUp.
 	until breakloop = 1 {
 		if abs(verticalspeed) < 20 {
 			LOCK STEERING to HEADING(90,90). // Lock in upright posistion and fixed rotation
 		}.
+
 		if SafeAlt < 6 { // allow throttle pulse on landing
 		Print "vertical Speed:" + verticalspeed.
 			If verticalspeed > EndVelocity{
@@ -80,6 +83,10 @@ Function ff_SuBurn {
 				Set breakloop to 1.
 			}
 		}
+		if ff_FLAMEOUT ("RCS", 0.5, 0.995, flameoutoffset){
+			Print "break loop flameout".
+			Set breakloop to 1.
+		}.
 		Wait 0.01.
 	} // end Until
 	// Note: if the ship does not meet these conditions the throttle will still be locked at 1, you will need to ensure a landing has taken place or add in another section in the runtime to ensure the throttle does not stay at 1 an make the craft go back upwards.
@@ -117,9 +124,10 @@ Function ff_CAB{
 	if throttle  = 0{ //checks if the throttle is already in operation
 		RCS on.
 		SET SHIP:CONTROL:FORE to 1.0.
-		wait 5.
+		Wait 5. //ullage
 		Lock Throttle to 1.0.
 		SET SHIP:CONTROL:FORE to 0.
+		wait ThrottelStartTime.
 	}
 	Until (ALT:RADAR < EndHeight) OR (SHIP:GROUNDSPEED < EndHorzSp){
 		//Create PID to adjust the craft pitch (without thrusting downward) which maintains a vertical velocity of zero and regulates the velocity of burn height change if not zero reventing a pitch above the horizontal.		
@@ -130,6 +138,7 @@ Function ff_CAB{
 		Print "Ground Speed: " + SHIP:GROUNDSPEED.
 		Print "Pitch: " + highpitch.
 		wait 0.01.
+		ff_FLAMEOUT().
 	}
 	unlock Steering.
 } //End of Function

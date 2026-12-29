@@ -6,7 +6,7 @@ SET TERMINAL:WIDTH TO 45.
 SET TERMINAL:BRIGHTNESS TO 0.8.
 SET TERMINAL:CHARHEIGHT TO 10.
 
-local wndw is gui(300).
+local wndw is gui(320).
 set wndw:x to 400. //window start position
 set wndw:y to 120.
 local label is wndw:ADDLABEL("Enter Values").
@@ -14,12 +14,12 @@ local label is wndw:ADDLABEL("Enter Values").
   	set label:STYLE:HSTRETCH TO True. // Fill horizontally
 local box_azi is wndw:addhlayout().
   	local azi_label is box_azi:addlabel("Heading").
-  	local azivalue is box_azi:ADDTEXTFIELD("90").
+  	local azivalue is box_azi:ADDTEXTFIELD("90"). //25 heading to 67 inclination, 35 heading to 59 inclination, 40 heading to 55 inclination, 55 heading 43 inlination    
   	set azivalue:style:width to 100.
   	set azivalue:style:height to 18.
 local box_pitch is wndw:addhlayout().
   	local pitch_label is box_pitch:addlabel("Start Pitch").
-  	local pitchvalue is box_pitch:ADDTEXTFIELD("86").
+  	local pitchvalue is box_pitch:ADDTEXTFIELD("86"). //86.25 for lift off greater than 178tonne.
   	set pitchvalue:style:width to 100.
   	set pitchvalue:style:height to 18.
 local box_ap is wndw:addhlayout().
@@ -32,6 +32,11 @@ local box_pe is wndw:addhlayout().
   	local pevalue is box_pe:ADDTEXTFIELD("200").
   	set pevalue:style:width to 100.
   	set pevalue:style:height to 18.
+local box_dogleg is wndw:addhlayout().
+  	local dogleg_label is box_dogleg:addlabel("dogleg"). // Baseline 90/0:28.409; 95/5:28.191, 100/10:28.100, 100/15:27.783, 105/25:27.396 105/30:27.464, 110/25:27.563
+  	local dogleg is box_dogleg:ADDTEXTFIELD("0").
+  	set dogleg:style:width to 100.
+  	set dogleg:style:height to 18.
 local somebutton is wndw:addbutton("Confirm").
 set somebutton:onclick to Continue@.
 // Show the GUI.
@@ -53,6 +58,9 @@ set val to apvalue:text.
 set val to pevalue:text.
 	set val to val:tonumber(0).
 	set gv_pe to val.
+set val to dogleg:text.
+	set val to val:tonumber(0).
+	set dogleg to val.
 	wndw:hide().
 	set isDone to true.
 }
@@ -85,19 +93,19 @@ if runMode = 0.1 {
 if runMode = 1.1 { 
 	Print "Run mode is:" + runMode.
 	Wait until Stage:Ready.
-	ff_GravityTurnAoA(gv_intAzimith, "RCS", 0.0, 0.995, 0). //mk3 needs offset of 0
+	ff_GravityTurnAoA(gv_intAzimith, "RCS", 0.0, 0.995, 0).//mk3 needs 0 for some reason, need to change staging to allow for it compared to mk 1 and mk2
 	set runMode to 2.1.
 	Print "MECO".
 }	
 
 if runMode = 2.1 { 
 	Print "Run mode is:" + runMode.
-	Wait 1. //allow engine to fully start up.
+	Wait 1.5. //allow engine to fully start up.
 	ff_Orbit_Steer(
 		1,//Stages
 		gv_pe*1000,
 		gv_ap*1000,
-		gv_intAzimith,
+		(gv_intAzimith - dogleg),
 		0,//Target true anomoly
 		3, //HSL = shutdown stability lock parameters time.
 		//Stage 3
@@ -114,6 +122,7 @@ if runMode = 2.1 {
 		{},
 		{	
 			if (SHIP:Q < 0.005) and (SteerLex["fairlock"] = false) {
+				wait 1.0.
 				ff_Fairing().
 				Print "Fairings Delpolyed: " + MISSIONTIME AT (0,1).
 				set SteerLex["fairlock"] to true.

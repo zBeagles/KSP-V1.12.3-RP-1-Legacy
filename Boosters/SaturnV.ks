@@ -19,7 +19,7 @@ set label:STYLE:HSTRETCH TO True. // Fill horizontally
 
 local box_inc is wndw:addhlayout().
 	local inc_label is box_inc:addlabel("Heading").
-	local incvalue is box_inc:ADDTEXTFIELD("93"). //93 at 4:00 prior seems to give best alignment.
+	local incvalue is box_inc:ADDTEXTFIELD("90"). //93 at 4:00 prior seems to give best alignment.
 	set incvalue:style:width to 100.
 	set incvalue:style:height to 18.
 
@@ -48,7 +48,7 @@ local box_TAR is wndw:addhlayout().
 	set TARvalue:style:height to 18.
 
 local box_OFF is wndw:addhlayout().
-	local OFF_label is box_OFF:addlabel("Avg time to orbit (s)").
+	local OFF_label is box_OFF:addlabel("Avg time to orbit (s)"). // LAN lead needs to be 8 for 90 heading
 	local OFFvalue is box_OFF:ADDTEXTFIELD("360").
 	set OFFvalue:style:width to 100.
 	set OFFvalue:style:height to 18.
@@ -280,8 +280,19 @@ If runmode = 1.1{
 			eng:activate.
 		}
 	}
-	ff_partslist("J-2F"). //stand partslist create for engines using node burns
-	Local englist is List().
+	Print "EMR setup".
+	Print "finding J-2".// DEBUG
+	FOR eng IN engList { 
+		IF eng:TAG ="J-2F" { 
+			Print "J-2 found".
+			Local M is eng:GETMODULE("EMRController").
+			Print M. // DEBUG
+			Print M:GETFIELD("current emr"). // DEBUG
+			M:SETFIELD("current EMR",4.5).
+			Print M:GETFIELD("current emr"). // DEBUG
+		}
+	}
+	wait 50.//DEBUG
 	Local Starttime is time:seconds + nextnode:eta - ff_burn_time(nextnode:burnvector:mag/2).
 	Print "Start time is: " + Starttime.
 	Print ff_burn_time(nextnode:burnvector:mag/2).
@@ -324,14 +335,6 @@ If runmode = 1.1{
 	}
 	wait 0.1.
 	SET SHIP:CONTROL:FORE to 0.
-	Print "EMR setup".
-	FOR eng IN engList { 
-		IF eng:TAG ="J-2F" { 
-			Local M is eng:GETMODULE("EMRController").
-			Print M:GETFIELD("current EMR").
-			M:SETFIELD("current EMR",4.5).
-		}
-	}
 
 	//move MRS at 116 seconds in
 	until time:seconds > (startTime +116){
@@ -345,8 +348,9 @@ If runmode = 1.1{
 		}
 	}
 	//wait until mnv complete
-	set originalVector to nextnode:burnvector.
-	until hf_isManeuverComplete(originalVector, nextnode:burnvector) {
+	Set NN to nextnode. //store next node so in principia when the node is removed there is no error
+	set originalVector to NN:burnvector.
+	until hf_isManeuverComplete(originalVector, NN:burnvector) {
 		wait 0.001.
 	}
 	lock throttle to 0.
@@ -368,7 +372,7 @@ Print "Stage Finshed".
 Shutdown. //ends the script
 
 function first {
-	UNTIL time:seconds > (pegbasetime + 30){ //163 engines start, this occors at 193 or 30 in reality
+	UNTIL time:seconds > (pegbasetime + 30){ //163 engines start, this occurs at 193 or 30 in reality
 		wait 0.1.
 	}
 	Stage.
@@ -408,11 +412,11 @@ function second {
 		Wait 0.1.
 		wait until stage:ready.
 		Stage.
-		//seperation
+		//seperation 
 		Wait 0.1.
 		wait until stage:ready.
 		Stage.
-		//engine start
+		//engine start 
 		wait until stage:ready.
 		Stage.
 		RCS on.
@@ -429,7 +433,7 @@ function second {
 		}
 		Set PEG_I to PEG_I+1.
 		SET STEERINGMANAGER:MAXSTOPPINGTIME TO 1.
-		wait 1. //allow engine to ignite
+		wait 3. //allow engine to ignite
 		Set SteerLex["tau_lock"] to false.
 		Set SteerLex["T2_lock"] to true.
 	}

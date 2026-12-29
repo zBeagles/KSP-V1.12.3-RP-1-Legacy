@@ -5,29 +5,14 @@
 // https://github.com/KK4TEE/kOSPrecisionLand
 
 
-///// Download Dependant libraies
-FOR file IN LIST(
-	"Flight",
-	"Util_Vessel",
-	"Util_Launch",
-	"Util_Engine",
-	"Util_Orbit"){ 
-		//Method for if to download or download again.
-		
-		IF (not EXISTS ("1:/" + file)) or (not runMode["runMode"] = 0.1)  { //Want to ignore existing files within the first runmode.
-			gf_DOWNLOAD("0:/Library/",file,file).
-			wait 0.001.	
-		}
-		RUNPATH(file).
-	}
 
 ///////////////////////////////////////////////////////////////////////////////////
 ///// List of functions that can be called externally
 ///////////////////////////////////////////////////////////////////////////////////
 // local launch_atm is lex(
-	// "preLaunch", ff_preLaunch@,
-	// "liftoff", ff_liftoff@,
-	// "liftoffclimb", ff_liftoffclimb@,
+	// ff_preLaunch,
+	// ff_liftoff,
+	// ff_liftoffclimb,
 	// "GravityTurnAoA", ff_GravityTurnAoA@,
 	// "GravityTurnPres", ff_GravityTurnPres@,
 	// "Coast", ff_Coast@,
@@ -104,11 +89,21 @@ Function ff_vac_liftoff{
 /////////////////////////////////////////////////////////////////////////////////////	
 // Credit: Own recreated from ideas in mix of general
 Function ff_vac_liftoffclimb{
-	set twr to .....
+	Parameter tgtalt is 50000, tgt_heading is 90.
 	
-	set launchangle to 
-	
-	
+	Local engine_count is 0.
+	Local thrust is 0.
+	Local isp is 0.
+	list engines in all_engines.
+	for en in all_engines {
+		if en:ignition and not en:flameout {
+			set thrust to thrust + en:possiblethrust.
+			set isp to isp + en:ISPAT(0).
+			set engine_count to engine_count + 1.
+		}
+	}
+	set isp to isp/engine_count. //assumes only one type of engine in cluster
+	set thrust to thrust * 1000. // Engine Thrust (kg * m/s²)
 	
 	Set Dist to 0.
 	Set profiletime to 0.
@@ -134,12 +129,45 @@ Function ff_vac_liftoffclimb{
 		Print profiletime.
 		wait 0.01.
 	}
-	
-	Set TgtVert Velocity to alt/profiletime.
+	LOCK STEERING TO SHIP:UP:VECTOR. //Go stright up.
+	Lock Throttle to 1.
+
+	Clearscreen.
+	ff_Avionics_on().
+	RCS on.
+	lock throttle to 1.
+	Print "lift off: "+ altitude.
+	LOCK STEERING to HEADING(90,90). // Lock in upright posistion and fixed rotation
+	until ALT:RADAR > 50{
+		wait 1.
+	}
+	Print "Move to 45: "+ altitude.
+	LOCK STEERING to HEADING(90,45).
+	until ((ALT:RADAR > 5000) or (altitude > 10000)) and (SHIP:GROUNDSPEED > 150){
+		wait 1.
+	}
+	Print "Move to 30: "+ altitude.
+	LOCK STEERING to HEADING(90,30).
+	until ((ALT:RADAR > 10000) or (altitude > 17000)) and (SHIP:GROUNDSPEED > 300) {
+		wait 1.
+	}
+	Print "Move to 10: "+ altitude.
+	LOCK STEERING to HEADING(90,10).
+	until (Ship:apoapsis > endPE) and (SHIP:GROUNDSPEED > 1200){
+		wait 1.
+	}
+	Print "Move to Circ: "+ altitude.
+	lock throttle to 0.
+	Set runmode to 5.0.
+
+	Set TgtVertVel to tgtalt/profiletime.
+	Set anglePitchover to TgtVertVel/EndHorzVel.
+	Wait 10. //go straight up for a bit.
 	PRINT "Starting Pitchover".
-	LOCK STEERING TO HEADING(sv_intAzimith, sv_anglePitchover). //move to pitchover angle
+	LOCK STEERING TO HEADING(tgt_heading, anglePitchover). //move to pitchover angle
 	SET t0 to TIME:SECONDS.
 	WAIT UNTIL (TIME:SECONDS - t0) > 5. //allows pitchover to stabilise
+	Wait profiletime.
 }// End of Function
 	
 /////////////////////////////////////////////////////////////////////////////////////

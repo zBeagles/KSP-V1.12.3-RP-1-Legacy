@@ -8,7 +8,7 @@ SET TERMINAL:CHARHEIGHT TO 10.
 
 Global RunMode is 0.0.
 
-//Hawk values 86, 200, 200
+//Hawk values 86, 160, 160 and change hawk 3 to 1
 
 local wndw is gui(300).
 set wndw:x to 400. //window start position
@@ -123,7 +123,7 @@ if runMode = 4.1 {
 		wait 1.
 	}
 	ff_avionics_on().
-	ff_Node_exec(Starttime, 2).
+	ff_Node_exec(Starttime, 1.5).
 	ff_avionics_off().
 	set runMode to 5.1.
 }
@@ -143,41 +143,20 @@ if runMode = 5.1 {
 }
 if runMode = 6.1 { 
 	Print "Run mode is:" + runMode.
-	ff_node_time(180). //set up node to go into the moon surface
 	set runMode to 7.1.
 }
 if runMode = 7.1 { 
 	Print "Run mode is:" + runMode.
-	Local Starttime is time:seconds + nextnode:eta - ff_burn_time(nextnode:burnvector:mag/2).
-	Print "Start time is: " + Starttime.
-	ff_Alarm(Starttime).
-	Until Starttime < (time:seconds + 60){
-		wait 1.
-	}
-	ff_avionics_on().
-	ff_Node_exec(Starttime, 2).
-	ff_avionics_off().
 	set runMode to 8.1.
 }
 if runMode = 8.1 { 
 	Print "Run mode is:" + runMode.
-	until ALT:RADAR < 6000{
-		wait 0.1.
+	until ALT:RADAR < 200000{
+		wait 10.
 	}
+	Print "Starting landing burn".
 	ff_avionics_on().
 	RCS on.
-	ff_CAB(time:seconds-1, 5000, 1000, -150, 45).//BurnStartTime, EndHeight, EndSp, VertStp , maxpitch, ThrottelStartTime.
-	ff_CAB(time:seconds-1, 1500, 500, -50, 60).//BurnStartTime, EndHeight, EndSp, VertStp , maxpitch, ThrottelStartTime.
-	ff_CAB(time:seconds-1, 750, 10, -10, 60).//BurnStartTime, EndHeight, EndSp, VertStp , maxpitch, ThrottelStartTime.
-	lock throttle to 0.
-	wait 0.1.
-	set runMode to 9.1.
-}
-
-if runMode = 9.1 { 
-	Print "Run mode is:" + runMode.
-	wait 1.0.
-	Stage.
 	Local engine_count is 0.
 	Local thrust is 0.
 	Local isp is 0.
@@ -191,6 +170,28 @@ if runMode = 9.1 {
 	}
 	set isp to isp/engine_count. //assumes only one type of engine in cluster
 	set thrust to thrust * 1000. // Engine Thrust (kg * m/s²)
+	ff_SuBurn(isp, thrust, 5, 15000, -1.5, 1).//Parameter EngISP, EngThrust, ThrottelStartUp is 0.1, SafeAlt is 5, EndVelocity is (-1.5). // end velocity must be negative to land
+	set runMode to 9.1.
+}
+
+if runMode = 9.1 { 
+	Print "Run mode is:" + runMode.
+	wait 1.0.
+	Stage. //move to RCS stage
+	Local engine_count is 0.
+	Local thrust is 0.
+	Local isp is 0.
+	list engines in all_engines.
+	for en in all_engines {
+		if en:ignition and not en:flameout {
+			set thrust to thrust + en:possiblethrust.
+			set isp to isp + en:ISPAT(0).
+			set engine_count to engine_count + 1.
+		}
+	}
+	set isp to isp/engine_count. //assumes only one type of engine in cluster
+	set thrust to thrust * 1000. // Engine Thrust (kg * m/s²)
+	ff_SuBurn(isp, thrust, 0.1, 5000).//Parameter EngISP, EngThrust, ThrottelStartUp is 0.1, SafeAlt is 5, EndVelocity is (-1.5). // end velocity must be negative
 	ff_SuBurn(isp, thrust, 0.1, 750).//Parameter EngISP, EngThrust, ThrottelStartUp is 0.1, SafeAlt is 5, EndVelocity is (-1.5). // end velocity must be negative
 	ff_SuBurn(isp, thrust, 0.1, 50).//Parameter EngISP, EngThrust, ThrottelStartUp is 0.1, SafeAlt is 5, EndVelocity is (-1.5). // end velocity must be negative
 	ff_SuBurn(isp, thrust).//Parameter EngISP, EngThrust, ThrottelStartUp is 0.1, SafeAlt is 5, EndVelocity is (-1.5). // end velocity must be negative

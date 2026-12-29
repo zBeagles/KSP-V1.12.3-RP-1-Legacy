@@ -18,7 +18,7 @@ SET CONFIG:IPU to 150.
 	Global ASDS_limit is 1700.
 	Global ASDS_limit_max is 2100.
 	Global burn_stt is 0.008.//800Pa //CRS-11 50.2km and 1250 m/s at 06:10 mm:ss;
-	Global burn_alt is 50000.
+	Global burn_Alt is 50000.
 	Global burn_stp is 34.
 	Global burn_stps is 800.
 	Global overshoot is 0.
@@ -76,7 +76,7 @@ SET CONFIG:IPU to 150.
 
 	local box_RTLSMax is wndw:addhlayout().
 		local RTLSMax_label is box_RTLSMax:addlabel("Second Stage DV"). //NROL-76 and CRS 11 provides first stage RTLS telem
-		local RTLSMaxvalue is box_RTLSMax:ADDTEXTFIELD("8110").//5.5tonne = 8,110, 11 tonne = 6,850, 16.5 tonne 6,000 
+		local RTLSMaxvalue is box_RTLSMax:ADDTEXTFIELD("6850").//5.5tonne = 8,110, 11 tonne = 6,850, 16.5 tonne 6,000 
 		set RTLSMaxvalue:style:width to 100.
 		set RTLSMaxvalue:style:height to 18.
 
@@ -134,10 +134,10 @@ SET CONFIG:IPU to 150.
 // Set up stage values based on landing mode
 	If sv_Stage1_dV < 1000 {
 		// do nothing LndMode = 0
-		Global gl_TargetLatLngBoost is ff_GeoConv(3,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// Just short of landing pad for boost back (atm will make stop short but if angle is wrong it can glide by about 2km)
-		Global gl_TargetLatLngSafe is ff_GeoConv(-0.5,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// overshoot landing pad
-		set burn_alt to 51000.	
-		set burn_end to 196. //196 at fill throttle is 2:15
+		Global gl_TargetLatLngBoost is ff_GeoConv(6,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// Just short of landing pad for boost back (atm will make stop short but if angle is wrong it can glide by about 2km)
+		Global gl_TargetLatLngSafe is ff_GeoConv(-0.25,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// overshoot landing pad
+		set burn_Alt to 51000.	
+		set burn_end to 196. //196 at full throttle is 2:15
 		set burn_stp to 37.
 		set burn_stps to 800.
 		Set AltstopDist to 1.5.
@@ -145,9 +145,9 @@ SET CONFIG:IPU to 150.
 	} else {
 		set LndMode to 1. // move to more agressive landing burn profile
 		Global gl_TargetLatLngBoost is ff_GeoConv(5,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// Just short of landing pad for boost back (atm will make stop short but if angle is wrong it can glide by about 2km)
-		Global gl_TargetLatLngSafe is ff_GeoConv(-0.25,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// overshoot landing pad
-		set burn_alt to 51000.
-		set burn_end to 196. //190 at full throttle is 2:19
+		Global gl_TargetLatLngSafe is ff_GeoConv(-0.15,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// overshoot landing pad
+		set burn_Alt to 51000.
+		set burn_end to 190. //190 at full throttle is 2:19
 		set burn_stp to 35.5.
 		set burn_stps to 1200.
 		Set AltstopDist to 1.
@@ -160,7 +160,7 @@ SET CONFIG:IPU to 150.
 		SET TARGET TO "ASDS".
 		Set gl_TargetLatLng to target:GEOPOSITION.
 		Print "gl_TargetLatLng" + target:GEOPOSITION.
-		set burn_alt to 60000.
+		set burn_Alt to 60000.
 		set burn_end to 160.
 		set burn_stp to 35.5.
 		set burn_stps to 1250.//700
@@ -173,7 +173,7 @@ SET CONFIG:IPU to 150.
 		SET TARGET TO "ASDS".
 		Set gl_TargetLatLng to target:GEOPOSITION.
 		Print "gl_TargetLatLng" + target:GEOPOSITION.
-		set burn_alt to 65000.
+		set burn_Alt to 65000.
 		set burn_end to 155.
 		set burn_stp to 34.
 		set burn_stps to 1250.//700
@@ -197,7 +197,7 @@ Until Runmode = 100 {
 		PRINT "Prelaunch.".
 		SET SHIP:CONTROL:PILOTMAINTHROTTLE TO 0.
 		Lock Throttle to 1.
-		LOCK STEERING TO r(up:pitch,up:yaw,facing:roll).
+		LOCK Steering to r(up:pitch,up:yaw,facing:roll).
 		wait 1.
 		Set runmode to 1.
 	}
@@ -242,14 +242,14 @@ Until Runmode = 100 {
 		STAGE. // Relase Clamps
 		Global LOtime is time:seconds.
 		PRINT "Lift off!!".
-		local LchAlt is ALT:RADAR.
+		local Lch_Alt is ALT:RADAR.
 
 	// Clear tower
-		Wait UNTIL ALT:RADAR > sv_ClearanceHeight + LchAlt.
+		Wait UNTIL ALT:RADAR > sv_ClearanceHeight + Lch_Alt.
 		Wait UNTIL SHIP:Q > 0.015. 
 
 	//Pitchover
-		LOCK STEERING TO HEADING(sv_intAzimith, sv_anglePitchover).
+		LOCK Steering TO HEADING(sv_intAzimith, sv_anglePitchover).
 		Wait 20.//settle pitchover
 		lock pitch to 90 - VANG(SHIP:UP:VECTOR, SHIP:VELOCITY:SURFACE).
 		Set runmode to 2.
@@ -257,7 +257,7 @@ Until Runmode = 100 {
 
 //Gravity turn
 	if runmode = 2{
-		LOCK STEERING TO heading(sv_intAzimith, pitch) .
+		LOCK Steering TO heading(sv_intAzimith, pitch) .
 		wait 2.
 		until SHIP:Q > 0.20 {
 			wait 0.1.
@@ -360,7 +360,7 @@ Until Runmode = 100 {
 		}Else{
 			Set boost_pitch to 0.
 		}
-		LOCK STEERING TO HEADING(hf_mAngle(hf_geoDir(gl_TargetLatLngBoost, SHIP:GEOPOSITION)), boost_pitch).
+		LOCK Steering TO HEADING(hf_mAngle(hf_geoDir(gl_TargetLatLngBoost, SHIP:GEOPOSITION)), boost_pitch).
 		
 	//Boost control for flip
 		set steeringmanager:maxstoppingtime to 40.
@@ -409,7 +409,7 @@ Until Runmode = 100 {
 		until change = True {
 			If ship:apoapsis < 120000{ //limit the apoapsis on boost back to make more shallow
 				unlock boost_pitch.
-				Set STEERING TO getSteeringBoost(gl_TargetLatLngBoost, impact).//, boost_pitch).// * ANGLEAXIS(boost_pitch,SHIP:FACING:STARVECTOR).//* v(tan(boost_pitch),0,0). //+ R(boost_pitch,0,0).
+				Lock Steering TO getSteeringBoost(gl_TargetLatLngBoost, impact).//, boost_pitch).// * ANGLEAXIS(boost_pitch,SHIP:FACING:STARVECTOR).//* v(tan(boost_pitch),0,0). //+ R(boost_pitch,0,0).
 			}
 			local northPole is latlng(90,0).
 			local head is mod(360 - northPole:bearing,360). //navball heading (read only)
@@ -419,7 +419,7 @@ Until Runmode = 100 {
 
 	// catches when apoaps is still above 120km
 			if (diff < (150000)) and freectrl{
-				Set STEERING TO getSteeringBoost(gl_TargetLatLngBoost, impact).
+				Lock Steering TO getSteeringBoost(gl_TargetLatLngBoost, impact).
 			}
 
 	// Stops update potential errors if distance too big 
@@ -428,12 +428,22 @@ Until Runmode = 100 {
 			}
 
 	//reduce to one engine allow more accurate shutoff
-			if (diff < (10000)) {
+			if (diff < (15000)) {
 				Print "Triming shutdown".
+				Print "Diff:" + Diff.
 				Lock Throttle to 0.7.
 				ff_outter_engine_S().
 				set freectrl to false.
+				set final_ster to ship:facing:vector. //maintain current alignment
+				Lock steering to final_ster.
 			}
+
+	//Check for inside range
+			if (diff < (dist_trim)) {
+				Set change to true.
+				print "exit loop dist".
+				break.
+			}	
 
 	//Check for inflection point (hopefully is not used)
 			if (diff < lastdist) and (diff > dist_trim){
@@ -443,13 +453,6 @@ Until Runmode = 100 {
 				print "exit loop change".
 				break.
 			}
-
-	//Check for inside range
-			if (diff < (dist_trim)) {
-				Set change to true.
-				print "exit loop dist".
-				break.
-			}	
 
 	//The following ensure the target spot not will not be burnt passed.
 			if (head > 315) and (head < 45){// check for north quarter
@@ -504,12 +507,13 @@ Until Runmode = 100 {
 		Set impactData to impact_UTs().//orbit only impact time in UT
 		Print ground_track(impactData["time"]).
 		Print "Boostback End: " + (TIME:SECONDS - EngineStartTime).
+		Print "Diff:" + hf_geoDistance(ground,gl_TargetLatLngBoost).
 		
 		RCS on.
 
 	//Allow movement to settle and debug printed values
 		wait 15.
-		LOCK STEERING TO r(up:pitch,up:yaw,facing:roll). // pitch straight up to start pitch over to retro grade until apoapsis
+		LOCK Steering TO r(up:pitch,up:yaw,facing:roll). // pitch straight up to start pitch over to retro grade until apoapsis
 
 	//allow movement to settle
 		wait 5.
@@ -531,7 +535,7 @@ Until Runmode = 100 {
 		
 	//set up steering
 		set ster TO r(up:pitch,up:yaw,facing:roll). //point stright up, called a second time incase runmode 3 is bypassed.
-		lock steering to ster.
+		lock Steering to ster.
 		
 	//Coasting phase orientation	
 		If (LndMode < 2) {
@@ -634,7 +638,7 @@ Until Runmode = 100 {
 		set mpitch to 0.//start at an angle this may need to change to ASDS
 		set dist_offset to 100000.
 		Set ster to -ship:velocity:surface. //lock to retrograde to reduce AOA.	
-		lock steering to ster. 
+		lock Steering to ster. 
 		set TimeOnTgt to 100.
 		RCS off.
 		
@@ -646,13 +650,12 @@ Until Runmode = 100 {
 		set headingPID to PIDLOOP(0.05, 0.001, 0.01, -10, 10).//0.005, 0.0001, 0.001, -10, 10 or 0.01, 0.01, 0.01, -5, 5
 		set pitchPID to PIDLOOP(0.04, 0.0, 0.08, -30, 30).//0.05, 0.0, 0.04, -30, 30 or 30, 0.00, 0.0, -30, 30
 		set headingPID:SETPOINT to 0.
-		set pitchPID:SETPOINT to 0.
+		set pitchPID:SETPOINT to 1. //2
 		//set pitchPID:SETPOINT to overshoot.
 		set steeringmanager:maxstoppingtime to 10.
 
 	//high altitude glide and fixed attitude for braking
-
-		until (trueRadar < 25000) or ( dist_offset < 100){ //set at 25000 or when landing point is within 100m
+		until (trueRadar < 3500) {//or ( dist_offset < 100){ //set at 25000 or when landing point is within 100m
 			//set L_impactLong to Last_impactLong(CoD, SurfArea, radarOffset + grndOffset). //Impact point not taking into account earths rotation
 			//set L_impact to Last_impact_dist(L_impactLong["Dist"],radarOffset + grndOffset). //Impact point not taking into account earths rotation
 			set L_impact to Last_impact(radarOffset + grndOffset).
@@ -661,11 +664,11 @@ Until Runmode = 100 {
 			Set mpitch_last to mpitch.
 			if (LndMode > 1){
 				set mheading to headingPID:UPDATE(time:seconds, splitVec["yaw"]). // heading to landing point 
-				//set mpitch to pitchPID:UPDATE(time:seconds, -splitVec["pitch"]). //current surface speed compared to target arrival
+				set mpitch to pitchPID:UPDATE(time:seconds, -splitVec["pitch"]). //current surface speed compared to target arrival
 				Print "ASDS Tgt".			
 			}else{
 				set mheading to headingPID:UPDATE(time:seconds, splitVec["yaw"]). // heading to landing point 
-				//set mpitch to pitchPID:UPDATE(time:seconds, -splitVec["pitch"]). //current surface speed compared to target arrival
+				set mpitch to pitchPID:UPDATE(time:seconds, -splitVec["pitch"]). //current surface speed compared to target arrival
 			}
 
 			If (LndMode > 1){
@@ -675,16 +678,28 @@ Until Runmode = 100 {
 			}
 			local velVector is -ship:velocity:surface.
 			Print "AOA: " +vang(SHIP:FACING:FOREVECTOR, velVector).
-			set steering to heading(srfretrogradehdg() + mheading, srfretrogradepitch()-20).//make pitch surface retrograde
+			//set ster to heading(srfretrogradehdg() + mheading, srfretrogradepitch()-20).//make pitch surface retrograde - minus a fixed amount to ensure speed is bleed off
+			set ster to heading(srfretrogradehdg() + mheading, srfretrogradepitch()+mpitch).
 			set dist_offset to hf_geoDistance(gl_TargetLatLngSafe,L_impact).
+
+			//Change values as descending though atmosphere
+			if (trueRadar < 15000) and (trueRadar < 14500){
+				Print "15000m Change PID".
+				wait 1.
+				set headingPID to PIDLOOP(0.05, 0.001, 0.01, -10, 10).//0.005, 0.0001, 0.001, -10, 10 or 0.01, 0.01, 0.01, -5, 5
+				set pitchPID to PIDLOOP(0.04, 0.0, 0.08, -30, 30).//0.05, 0.0, 0.04, -30, 30 or 30, 0.00, 0.0, -30, 30
+				set headingPID:SETPOINT to 0.
+				set pitchPID:SETPOINT to 1. //2
+			} 
+
 
 	//DEBUG
 			Print "trueRadar: "+trueRadar.
 			Print "maxDecel: "+maxDecel.
 			Print "mheading:" + mheading.
-			//Print "mPitch:" + mpitch.
-			Print splitVec["yaw"].
-			Print -splitVec["pitch"].
+			Print "mPitch:" + mpitch.
+			Print "ysw Vec:" + splitVec["yaw"].
+			Print "pitch Vec:" + -splitVec["pitch"].
 			Print L_impact.
 			Print gl_TargetLatLngSafe.
 			Print stopDist.
@@ -701,70 +716,10 @@ Until Runmode = 100 {
 		set headingPID to PIDLOOP(0.1, 0.01, 0.01, -10, 10).//0.005, 0.0001, 0.001, -10, 10 or 0.01, 0.01, 0.01, -5, 5
 		set pitchPID to PIDLOOP(0.04, 0.0, 0.08, -25, 25).//0.05, 0.0, 0.04, -30, 30 or 30, 0.00, 0.0, -30, 30
 		set headingPID:SETPOINT to 0.
-		set pitchPID:SETPOINT to 0.
+		set pitchPID:SETPOINT to 0.//0.02 as 0.2 way too much
 		//set pitchPID:SETPOINT to overshoot.
 		set steeringmanager:maxstoppingtime to 10.
-
-		until (trueRadar < 15000) { //set at 15000 tranitions to peak dynamic pressure.
-			//set L_impactLong to Last_impactLong(CoD, SurfArea, radarOffset + grndOffset). //Impact point not taking into account earths rotation
-			//set L_impact to Last_impact_dist(L_impactLong["Dist"],radarOffset + grndOffset). //Impact point not taking into account earths rotation
-			set L_impact to Last_impact(radarOffset + grndOffset).
-			set splitVec to getSteeringVectors(gl_TargetLatLngSafe:ALTITUDEPOSITION(0),L_impact:ALTITUDEPOSITION(0))./// returns vector differrencess between target and etimated landing point
-
-			Set mpitch_last to mpitch.
-			if (LndMode > 1){
-				set mheading to headingPID:UPDATE(time:seconds, splitVec["yaw"]). // heading to landing point 
-				set mpitch to pitchPID:UPDATE(time:seconds, -splitVec["pitch"]). //current surface speed compared to target arrival
-				Print "ASDS Tgt".			
-			}else{
-				set mheading to headingPID:UPDATE(time:seconds, splitVec["yaw"]). // heading to landing point 
-				set mpitch to pitchPID:UPDATE(time:seconds, -splitVec["pitch"]). //current surface speed compared to target arrival
-			}
-
-			If (LndMode > 1){
-				//Set gl_TargetLatLng to target:GEOPOSITION.
-				set grndOffset to gl_TargetLatLngSafe:TERRAINHEIGHT.//inverse if over ocean
-				Print grndOffset.
-			}
-			local velVector is -ship:velocity:surface.
-			Print "AOA: " +vang(SHIP:FACING:FOREVECTOR, velVector).
-			//set ster to up + r(0 + mheading, 90 + mpitch, 180). //note does not work as not ship specific co-ordinate system as its a universe based system
-			set steering to heading(srfretrogradehdg() + mheading, srfretrogradepitch()+ mpitch).//make pitch surface retrograde
-
-
-	//DEBUG
-			Print "trueRadar: "+trueRadar.
-			Print "maxDecel: "+maxDecel.
-			Print "mheading:" + mheading.
-			Print "mPitch:" + mpitch.
-			Print splitVec["yaw"].
-			Print -splitVec["pitch"].
-			Print L_impact.
-			Print gl_TargetLatLngSafe.
-			Print stopDist.
-			Print idealThrottle.
-			set vd1 to 0.
-			set vd2 to vecdraw(v(0,0,0), gl_TargetLatLngSafe:ALTITUDEPOSITION(0):vec, blue, "Target", 1.0, true, 0.2).
-			set vd3 to vecdraw(v(0,0,0), SHIP:GEOPOSITION:position:vec, yellow, "shadow", 1.0, true, 0.2).
-			set vd4 to vecdraw(v(0,0,0), L_impact:ALTITUDEPOSITION(0):vec, red, "L_Landing", 1.0, true, 0.2).
-			//set vd5 to vecdraw(v(0,0,0), L_impactLong["Geo"]:ALTITUDEPOSITION(0):vec, green, "L_Landing_Long", 1.0, true, 0.2).			
-			//LOG MISSIONTIME + "," + ship:altitude + "," + airSpeed + "," + Groundspeed + "," + verticalSpeed + "," + pitch + hf_geoDistance(SHIP:GEOPOSITION,gl_TargetLatLng) + "," + ship:mass + "," + ship:availableThrust TO "0:/dataoutput.csv".
-			wait 0.1.
-		}
-
-		//final glide settings just before engine ignitions	
-		//headingPID:RESET().
-		//pitchPID:RESET().
-		
-		//ST works (heading off a bit)
-		//set headingPID to PIDLOOP(0.05, 0.01, 0.02, -10, 10). 
-		//set pitchPID to PIDLOOP(0.02, 0.02, 0.01, -15, 15).
-		set headingPID to PIDLOOP(0.15, 0.01, 0.02, -10, 10). //0.05, 0.01, 0.02, -10, 10 or 0.05, 0.01, 0.02, -5, 5
-		set pitchPID to PIDLOOP(0.02, 0.02, 0.01, -15, 15).//0.05, 0.02, 0.1, -15, 15 or 5, 0.01, 0.001, -15, 15
-		set headingPID:SETPOINT to 0.
-		set pitchPID:SETPOINT to 0.//overshoot.
-		set steeringmanager:maxstoppingtime to 20.
-			
+				
 		until (trueRadar < (3500* AltstopDist) ){ 
 			//CRS-11 4.5km and 305 m/s at 07:10 mm:ss
 			//AX-2 4000 and 345 m/s at 07:17
@@ -784,7 +739,7 @@ Until Runmode = 100 {
 
 			set L_impactLong to Last_impactLong(CoD, SurfArea, radarOffset + grndOffset). //Impact point not taking into account earths rotation
 			set L_impact to Last_impact_dist(L_impactLong["Dist"],radarOffset + grndOffset). //Impact point not taking into account earths rotation
-			set splitVec to getSteeringVectors(gl_TargetLatLngSafe:ALTITUDEPOSITION(0),L_impact:ALTITUDEPOSITION(0))./// returns vector differrencess between target and etimated landing point
+			set splitVec to getSteeringVectors(gl_TargetLatLngSafe:ALTITUDEPOSITION(0),L_impact:ALTITUDEPOSITION(0))./// returns vector differrencess between target and estimated landing point
 
 			if (LndMode > 1){
 				set mheading to headingPID:UPDATE(time:seconds, splitVec["yaw"]). // heading to landing point 
@@ -792,7 +747,11 @@ Until Runmode = 100 {
 				Print "ASDS Tgt".	
 			}else{
 				set mheading to headingPID:UPDATE(time:seconds, splitVec["yaw"]). // heading to landing point 
-				set mpitch to pitchPID:UPDATE(time:seconds, -splitVec["pitch"]). //current surface speed compared to target arrival
+				If hf_geoDistance(SHIP:GEOPOSITION, gl_TargetLatLngSafe) > hf_geoDistance(SHIP:GEOPOSITION, L_impact){
+					set mpitch to pitchPID:UPDATE(time:seconds, -splitVec["pitch"]). //current surface speed compared to target arrival
+				}else{
+					set mpitch to pitchPID:UPDATE(time:seconds, splitVec["pitch"]).
+				}
 			}
 
 			Print "mheading: " + mheading.
@@ -911,11 +870,11 @@ Until Runmode = 100 {
 				set pitchPID:SETPOINT to 0.
 				set counter to 2.
 			}
-			If (airspeed < 150){ // reverse steering inputs and engine is main controller (250)
+			If (airspeed < 150){ // reverse Steering inputs and engine is main controller (250)
 				set mheading to headingPID:UPDATE(time:seconds, -splitVec["yaw"]). // heading to landing point 
 				set mpitch to pitchPID:UPDATE(time:seconds, splitVec["pitch"]). //current surface speed compared to target arrival
 				Print "Engine Main".
-			}else if (fullthrust = 1){ // reverse steering inputs and engine is main controller  
+			}else if (fullthrust = 1){ // reverse Steering inputs and engine is main controller  
 				set mheading to headingPID:UPDATE(time:seconds, -splitVec["yaw"]). // heading to landing point 
 				set mpitch to pitchPID:UPDATE(time:seconds, splitVec["pitch"]). //current surface speed compared to target arrival
 				set pitchPID:kp to 0.1.// decrease due to stronger counterforce
@@ -952,12 +911,15 @@ Until Runmode = 100 {
 			Print pitchPID:Dterm.
 			Print gl_TargetLatLng:distance.
 			
+			
+
 			If (idealThrottle > 1.3) and ((Ship:Q <0.5) or (faltm["fallTime"] < 6)) and (trueRadar > (200 + grndOffset)){
 				//start outter engines
 				ff_outter_engine_A().
 				Print "outter engines start".
 				ff_outter_engine_A().
-				set throttle to 1. //needs to be one to start outter engines.
+				set throt to 1. //needs to be one to start outter engines.
+				lock throttle to throt. //temporary while engines start up				
 				set fullthrust to 1.
 				wait 1.0.//ensures engines actually start
 			}
@@ -974,15 +936,15 @@ Until Runmode = 100 {
 				Gear on.
 			}
 			if ((faltm["fallTime"]/sin(pitch) < 3) and (faltm["fallTime"]/sin(pitch) > 2) ) or ((trueRadar < 300) and (trueRadar > 25)) { //cancel out ground speed when within 4 secons
-				lock steering to heading(srfretrogradehdg() + mheading, srfretrogradepitch()).//make pitch surface retrograde
+				lock Steering to heading(srfretrogradehdg() + mheading, srfretrogradepitch()).//make pitch surface retrograde
 				Print "Locked retro pitch".
 			} 
 			if ((faltm["fallTime"]/sin(pitch) < 2) and trueRadar > 25) or ((trueRadar > 25) and (trueRadar < 100)){ //cancel out ground speed when under 2 seconds of touchdown
-				lock steering to heading(srfretrogradehdg(), srfretrogradepitch()).//make pitch surface retrograde
+				lock Steering to heading(srfretrogradehdg(), srfretrogradepitch()).//make pitch surface retrograde
 				Print "Locked retro".
 			} 
 			If (trueRadar < 25) { // under 25m stop just point straight up.
-				lock steering to lookdirup(up:vector, ship:facing:topvector).
+				lock Steering to lookdirup(up:vector, ship:facing:topvector).
 				Print "Locked 25".
 			}
 			if (idealThrottle > 0.2) and (idealThrottle < 0.4){
@@ -1322,7 +1284,7 @@ function Last_impact_dist { ///Find the co-ordinates where the ship will impact 
 function Last_impactLong { ///Find the co-ordinates where the ship will impact the surface in atmosphere
 	Parameter CoDrag, Area, offset is 0, adjust is 1, rel_position is ship:position-ship:body:position.
 	local falling is hf_Fall(offset).//get free fall information in a vaccum
-	Local alt is ship:Altitude.
+	Local s_Alt is ship:Altitude.
 	local profiletime is 0.
 	local VerVel is Ship:VerticalSpeed.
 	local HorzVel is Ship:GroundSpeed.
@@ -1335,9 +1297,9 @@ function Last_impactLong { ///Find the co-ordinates where the ship will impact t
 	local VertAcc is 0.
 	local HorzAcc is 0.
 
-	Until (alt =0){
+	Until (s_Alt =0){
 	// find aero force in each vector
-		Set Drag to (0.5*CoDrag*Area*(ship:Body:atm:altitudepressure(alt)/ship:Body:atm:altitudepressure(0))*Vel*Vel).
+		Set Drag to (0.5*CoDrag*Area*(ship:Body:atm:altitudepressure(s_Alt)/ship:Body:atm:altitudepressure(0))*Vel*Vel).
 		Set accDrag to Drag/(SMass*1000).
 		Set VertAcc to  -9.81 + sin(ang)*accDrag.
 		Set HorzAcc to cos(ang)*accDrag.
@@ -1345,7 +1307,7 @@ function Last_impactLong { ///Find the co-ordinates where the ship will impact t
 	//New values
 		Set VerVel to min(-100, VerVel + VertAcc).
 		Set HorzVel to HorzVel - (HorzAcc).
-		Set alt to max(0,alt + VerVel). 
+		Set s_Alt to max(0,s_Alt + VerVel). 
 		Set Dist to Dist + HorzVel.
 		Set Vel to sqrt((VerVel*VerVel) + (HorzVel*HorzVel)).
 		Set ang to abs(arcsin(VerVel/Vel)). 
@@ -1356,10 +1318,10 @@ function Last_impactLong { ///Find the co-ordinates where the ship will impact t
 		// Print "Hvel:"+Horzvel.
 		// Print "VAcc:"+VertAcc.
 		// Print "HAcc:"+HorzAcc.
-		// Print "Alt:"+alt.
+		// Print "Alt:"+s_Alt.
 		// Print "Drag:"+Drag.
 		// Print "Dragacc:"+accDrag.
-		// Print "Dens:"+(ship:Body:atm:altitudepressure(alt)/ship:Body:atm:altitudepressure(0)).
+		// Print "Dens:"+(ship:Body:atm:altitudepressure(s_Alt)/ship:Body:atm:altitudepressure(0)).
 		// Print Profiletime.
 		// Print ang.
 		// Print Dist.
@@ -1484,7 +1446,7 @@ FUNCTION ff_landing {
 	RCS on.	
 	set targethead to srfretrogradehdg.
 	set targetpitch to srfretrogradepitch.
-	lock steering to heading(masterhead,masterpitch).
+	lock Steering to heading(masterhead,masterpitch).
 	set throttin to 1.
 	set thrott to throttin.
 	set info to "Landing burn start".
@@ -1494,16 +1456,16 @@ FUNCTION ff_landing {
 	until (ship:status = "LANDED" or ship:verticalspeed > -1) { //until ship is on the surface or starts ascending up
 		//THORTTLE CONTROL
 		
-		set delta1alt to truealt - burndist1.
+		set delta1Alt to trues_Alt - burndist1.
 		wait 0.01.
-		set delta2alt to truealt - burndist1.
-		if(delta2alt < 3) { //if distance to stop is GREATER than altitude
+		set delta2Alt to trues_Alt - burndist1.
+		if(delta2Alt < 3) { //if distance to stop is GREATER than altitude
 			set throttin to 1.
 		} else { //if distance to stop is smaller than altitude
-			if (delta2alt > 20) { //if distance to stop is much smaller than altitude
+			if (delta2Alt > 20) { //if distance to stop is much smaller than altitude
 				set throttin to throttin - 0.1.
 			} else { //if distance to stop is slightly smaller than altitude
-				if (delta2alt > delta1alt) { //if difference between distance to stop and altitude increases
+				if (delta2Alt > delta1alt) { //if difference between distance to stop and altitude increases
 					set throttin to throttin - 0.1.
 				} else { //if difference between distance to stop and altitude decreases
 					set throttin to throttin + 0.1.
@@ -1512,7 +1474,7 @@ FUNCTION ff_landing {
 		}	
 
 		//ORIENTATION CONTROL
-		if(abs(ship:verticalspeed) >= 150) { //if ships velocity > 150m/s, it locks steering to srfretrograde
+		if(abs(ship:verticalspeed) >= 150) { //if ships velocity > 150m/s, it locks Steering to srfretrograde
 			set targethead to srfretrogradehdg.
 			set targetpitch to srfretrogradepitch.
 		} else if(abs(ship:verticalspeed) > 75 and abs(ship:verticalspeed) < 150) { //if ships velocity is between 50 and 150m/s, it controls pitch and head to reach as close to the target as possible
@@ -1545,7 +1507,7 @@ FUNCTION ff_landing {
 			if(srfdist2 > 50) {
 				set targetpitch to 75.
 			} else if (srfdist2 < 1) {
-				lock steering to srfretrograde.
+				lock Steering to srfretrograde.
 			} else {
 				set approachspeed to (srfdist1 - srfdist2)/0.01.
 				set timetotarget to srfdist2/max(approachspeed,0.01).

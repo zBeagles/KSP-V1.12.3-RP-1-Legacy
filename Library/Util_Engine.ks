@@ -26,7 +26,7 @@ FUNCTION ff_FLAMEOUT {
 		LIST engines IN engList.
 		FOR eng IN engList {  //Loops through Engines in the Vessel
 			//Print eng:Name. //DEBUG
-			//Print eng:STAGE.
+			//Print eng:STAGE. //DEBUG
 			IF (eng:STAGE + Stage_offset) >= STAGE:NUMBER { //Check to see if the engine is in the current Stage
 				Set engine_count to engine_count + 1.
 				if eng:flameout{

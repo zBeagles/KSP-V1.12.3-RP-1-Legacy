@@ -267,7 +267,7 @@ Parameter Target_Per, Tol.
 ///////////////////////////////////////////////////////////////////////////////////
 // This return the orbital altitude of the missing APO or PER depending on what alt value you use .
 Function ff_Obit_sync {
-Parameter target_orbit_period, Num_Sat, alt.
+Parameter target_orbit_period, Num_Sat, alti.
 
 	local Orbit_period is target_orbit_period - (target_orbit_period/Num_Sat).//ie. Target orbit period of 3000 secs with three sats will aim for an orbit of 2000 secs
 	local sma is (  
@@ -278,7 +278,7 @@ Parameter target_orbit_period, Num_Sat, alt.
 					^ (1/3)
 				).
 	
-	Return ((2*sma)-(alt+body:radius))-body:radius.
+	Return ((2*sma)-(alti+body:radius))-body:radius.
 }	/// End Function
 
 ///////////////////////////////////////////////////////////////////////////////////
@@ -416,8 +416,8 @@ function hf_ternarySearch { //used for simplle 2-d serach with a clear maximum.
 ///////////////////////////////////////////////////////////////////////////////////		
 	  
 function hf_seek {
-parameter t, r, n, p, fitness, fine is False,
-			data is list(t, r, n, p),
+parameter t, rad, n, p, fitness, fine is False,
+			data is list(t, rad, n, p),
 			fit is hf_orbit_fitness(fitness@).  // time, radial, normal, prograde, fitness are the parameters passed in for the node to be found. passes fitness through as a delegate to orbital fitness in this case { parameter mnv. return -mnv:orbit:eccentricity. } is passed through as a local function but any scorring evaluation can be passed through
 set data to hf_optimize(data, fit, 100). // search in 100m/s incriments
 set data to hf_optimize(data, fit, 10). // search in 10m/s incriments
@@ -434,8 +434,8 @@ return data. // returns the manevour node parameters to where the function was c
 ///////////////////////////////////////////////////////////////////////////////////		  
  
 function hf_seek_low {
-parameter t, r, n, p, fitness, fine is False,
-			data is list(t, r, n, p),
+parameter t, rad, n, p, fitness, fine is False,
+			data is list(t, rad, n, p),
 			fit is hf_orbit_fitness(fitness@).  // time, radial, normal, prograde, fitness are the parameters passed in for the node to be found. passes fitness through as a delegate to orbital fitness in this case { parameter mnv. return -mnv:orbit:eccentricity. } is passed through as a local function but any scorring evaluation can be passed through
 set data to hf_optimize(data, fit, 10). // search in 10m/s incriments
 set data to hf_optimize(data, fit, 1). // search in 1m/s incriments
@@ -452,8 +452,8 @@ return data. // returns the manevour node parameters to where the function was c
 ///////////////////////////////////////////////////////////////////////////////////		  
 
 function hf_seek_verylow {
-parameter t, r, n, p, fitness, fine is False,
-			data is list(t, r, n, p),
+parameter t, rad, n, p, fitness, fine is False,
+			data is list(t, rad, n, p),
 			fit is hf_orbit_fitness(fitness@).  // time, radial, normal, prograde, fitness are the parameters passed in for the node to be found. passes fitness through as a delegate to orbital fitness in this case { parameter mnv. return -mnv:orbit:eccentricity. } is passed through as a local function but any scorring evaluation can be passed through
 set data to hf_optimize(data, fit, 1). // search in 1m/s incriments
 set data to hf_optimize(data, fit, 0.1). // search in 0.1m/s incriments
@@ -536,17 +536,17 @@ return results. // Return the list of neighbours for the data that can be change
 
 // Returns paramters from the frozen lexicon
 function hf_unfreeze {
-	parameter v. 
-	if hf_frozen(v) return v["frozen"]. 
-	else return v.
+	parameter va. 
+	if hf_frozen(va) return va["frozen"]. 
+	else return va.
 }/// End Function
 	
 ///////////////////////////////////////////////////////////////////////////////////		
 	
 // identifies if the paramter is frozen
 function hf_frozen {
-	parameter v. 
-	return (v+""):indexof("frozen") <> -1.
+	parameter va. 
+	return (va +""):indexof("frozen") <> -1.
 }/// End Function
 
 ///////////////////////////////////////////////////////////////////////////////////	

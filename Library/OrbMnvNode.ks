@@ -17,10 +17,10 @@
 //Note: A shut down engine(inactivated) will not allow this function to work
 Function ff_Node_exec { // this function executes the node when ship has one
 
-parameter starttime is 0, tol is 0.1, Ullage_time is 10, n is nextnode, v is n:burnvector.
+parameter starttime is 0, tol is 0.1, Ullage_time is 10, n is nextnode, vc is n:burnvector, mid_stage is false.
 	print "executing node".		  
 	If Starttime = 0 {
-		Set Starttime to time:seconds + n:eta - ff_burn_time(v:mag/2).
+		Set Starttime to time:seconds + n:eta - ff_burn_time(vc:mag/2) - tol. // node start time minus burn time minus engine start time
 	}
 	//TODO for principia remove existing node and add a new one below
 	remove nextnode.
@@ -41,25 +41,28 @@ parameter starttime is 0, tol is 0.1, Ullage_time is 10, n is nextnode, v is n:b
 	if n:burnvector:mag > ff_stage_delta_v(){
 		Set Stage_Req to True.
 	}
+	Print "Stage_Req:" + stage_Req.
 	Local originalVector is n:burnvector.
 	Lock Throttle to min(max(0.0001,ff_burn_time(n:burnvector:mag)),1).//If can be throttled this allows for more accurate shutoff
 	wait tol. //provides engine start up time
 	until hf_isManeuverComplete(originalVector, n:burnvector, tol){
-		if ship:maxthrust < 0.1 { // checks to see if the next engine is enagaged and if it is stage to activate engine
-			stage.
-			wait 0.1.
-			if ship:maxthrust < 0.1 {
-				for part in ship:parts {
-					for resource in part:resources{ 
-						set resource:enabled to true.
-					}
-				}
+		if mid_stage{
+			if ship:maxthrust < 0.1 { // checks to see if the next engine is enagaged and if it is stage to activate engine
+				stage.
 				wait 0.1.
+				if ship:maxthrust < 0.1 {
+					for part in ship:parts {
+						for resource in part:resources{ 
+							set resource:enabled to true.
+						}
+					}
+					wait 0.1.
+				}
 			}
-		}
 
-		if Stage_Req{
-			ff_Flameout().
+			if Stage_Req{
+				ff_Flameout().
+			}
 		}
 		wait 0.001.
 	}// end until

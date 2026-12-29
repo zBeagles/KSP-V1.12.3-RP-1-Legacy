@@ -21,7 +21,7 @@ local box_RunMode is wndw:addhlayout().
   	set RunModevalue:style:height to 18.
 local box_END is wndw:addhlayout().
 	local END_label is box_END:addlabel("AP Transistion END (km)").
-	local ENDvalue is box_END:ADDTEXTFIELD("180000").
+	local ENDvalue is box_END:ADDTEXTFIELD("150000"). //use 100 of 180 km. 150 is preferred when lower stage has move DV to make the plane change leaving more room for last stage to circularise.
 	set ENDvalue:style:width to 100.
 	set ENDvalue:style:height to 18.
 local somebutton is wndw:addbutton("Confirm").
@@ -97,7 +97,7 @@ if runMode = 0.1 {
 
 if runMode = 1.1 { 
 	Print "Run mode is:" + runMode.
-	ff_AdjOrbGeo(0, endheight ,0 , 0 , 1 ,0).
+	ff_AdjOrbGeo(0, endheight ,0 , 0 , 1 ,0). //normally around 3040 m/s
 	set runMode to 2.1.
 }
 if runMode = 2.1 { 
@@ -114,7 +114,7 @@ if runMode = 3.1 {
 		wait 1.
 	}
 	ff_avionics_on().
-	ff_Node_exec(Starttime, 2).
+	ff_Node_exec(Starttime, 2, 5). //not sure why by in principa need 420 Tangent and 450 bionomial as post burn clalcs where incorrect at 180km Ap.
 	ff_avionics_off().
 	set runMode to 4.1.
 }
@@ -137,9 +137,9 @@ if runMode = 6.1 {
 		wait 1.
 	}
 	ff_avionics_on().
-	ff_Node_exec(Starttime, 2).
+	ff_Node_exec(Starttime, 2, 5).
 	ff_avionics_off().
-	set runMode to 7.1.
+	//set runMode to 7.1.
 }
 if runMode = 7.1 { 
 	Print "Run mode is:" + runMode.
@@ -156,7 +156,7 @@ if runMode = 8.1 {
 		wait 1.
 	}
 	ff_avionics_on().
-	ff_Node_exec(Starttime, 2).
+	ff_Node_exec(Starttime, 0.1, 0.1).
 	ff_avionics_off().
 	set runMode to 9.1.
 }

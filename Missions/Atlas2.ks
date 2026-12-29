@@ -11,6 +11,7 @@ Global RunMode is 0.0.
 Global gv_ext is ".ks".
 
 PRINT ("Initialising libraries").
+//Print "debug".
 //Initialise libraries first
 
 FOR file IN LIST(
@@ -25,7 +26,7 @@ FOR file IN LIST(
 		wait 0.001.	
 	}
 
-//Hawk values 86, 190, 190
+//Hawk values 86.25, 190, 190
 
 local wndw is gui(300).
 set wndw:x to 400. //window start position
@@ -56,10 +57,13 @@ on abort {
 	ff_Abort(). 
 
 }
-
-UNTIL isDone {
-	ff_CheckAbort().
-	WAIT 1.
+Print "In orbit check".
+If altitude < 140000{ //prevents running the abort script on reload if already in orbit
+	Print "Not in orbit".
+	UNTIL isDone {
+		ff_CheckAbort().
+		WAIT 1.
+	}
 }
 
 Function Continue {
@@ -74,7 +78,9 @@ set val to pevalue:text.
 	set isDone to true.
 }
 
-Global boosterCPU is "Hawk".
+Global boosterCPU is "Hawk3".
+Global boosterCPU1 is "Saturn".
+ff_partslist(). //standard partslist create
 
 Print "Waiting for activation".
 //wait for active
@@ -85,7 +91,7 @@ until holdload = true {
 	local PROCESSOR_List is list().
 	LIST PROCESSORS IN PROCESSOR_List. // get a list of all connected cores
 	for Processor in PROCESSOR_List {
-		if Processor:TAG = boosterCPU{ //checks to see if previous stage is present
+		if (Processor:TAG = boosterCPU) or (Processor:TAG = boosterCPU1){ //checks to see if previous stage is present
 			Set holdload to false.
 		}
 	}
@@ -95,7 +101,10 @@ until holdload = true {
 	}
 }
 Print "Atlas 2 active".
-wait 0.25.
+//Print runmode.
+set runmode to 4.1.
+//set runmode to 10.1.
+wait 2.
 	Set SHIP:CONTROL:PILOTMAINTHROTTLE to 0.
 
 if runMode = 0.1 { 
@@ -136,6 +145,18 @@ if runmode = 3.1{
 	ff_undock( shipPort, TarDock, SHIP, 10).
 }
 
+if runMode = 4.1 {  //3150m/s transfer needed. 
+	Print "Run mode is:" + runMode.
+	Local Starttime is time:seconds + nextnode:eta - ff_burn_time(nextnode:burnvector:mag/2).
+	Print "Start time is: " + Starttime.
+	ff_Alarm(Starttime).
+	Until Starttime < (time:seconds + 60){
+		wait 1.
+	}
+	ff_Node_exec(Starttime, 1.5).
+	set runMode to 5.1.
+}
+
 ///Final and abort runmode
 if runMode = 10.1 { 
 	Print "Run mode is:" + runMode.
@@ -144,7 +165,7 @@ if runMode = 10.1 {
 	}
 	//Drogue chute deploy
 	AG2 on.
-	until alt:radar < 3300{ // deploy main at correct alt
+	until alt:radar < 3500{ // deploy main at correct alt
 		Wait 0.5.
 	}
 	///use to main chute

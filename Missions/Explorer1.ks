@@ -22,7 +22,7 @@ local box_RunMode is wndw:addhlayout().
   	set RunModevalue:style:width to 100.
   	set RunModevalue:style:height to 18.
 local box_pe is wndw:addhlayout().
-  	local pe_label is box_pe:addlabel("PE (km)").
+  	local pe_label is box_pe:addlabel("PE (km)"). 
   	local pevalue is box_pe:ADDTEXTFIELD("50").
   	set pevalue:style:width to 100.
   	set pevalue:style:height to 18.
@@ -62,8 +62,8 @@ FOR file IN LIST(
 		wait 0.001.	
 	}
 
-Global boosterCPU is "Hawk".
-Global boosterCPU1 is "SaturnIB".
+Global boosterCPU is "Hawk3".
+Global boosterCPU1 is "Saturn".
 ff_partslist(). //standard partslist create
 
 Print "Waiting for activation".
@@ -81,7 +81,7 @@ until holdload = true {
 	}
 	wait 0.2.
 }
-Print "Explorer1 active".
+Print "Explorer active".
 wait 0.25.
 	Set SHIP:CONTROL:PILOTMAINTHROTTLE to 0.
 
@@ -91,7 +91,7 @@ if runMode = 0.1 {
 	ff_avionics_on().
 	RCS on.
 	SET SHIP:CONTROL:FORE to 1.0.
-	wait 5. //move away from booster.
+	wait 1. //move away from booster.
 	RCS off.
 	set runMode to 1.1.
 }
@@ -111,6 +111,12 @@ if runMode = 2.1 {
 
 if runMode = 3.1 { 
 	Print "Run mode is:" + runMode.
+	//temp to allow the run modes to be the same number for things if possible
+	set runMode to 4.1.
+}
+
+if runMode = 4.1 { 
+	Print "Run mode is:" + runMode.
 	Local Starttime is time:seconds + nextnode:eta - ff_burn_time(nextnode:burnvector:mag/2).
 	Print "Start time is: " + Starttime.
 	ff_Alarm(Starttime).
@@ -120,9 +126,9 @@ if runMode = 3.1 {
 	ff_avionics_on().
 	ff_Node_exec(Starttime, 2).
 	ff_avionics_off().
-	//set runMode to 4.1.
+	//set runMode to 5.1.
 }
-if runMode = 4.1 { 
+if runMode = 5.1 { 
 	Print "Run mode is:" + runMode.
 	ff_avionics_on().
 	RCS on.
@@ -134,9 +140,23 @@ if runMode = 4.1 {
 	wait 10.
 	ff_avionics_off().
 	RCS off.
-	set runMode to 5.1.
+	set runMode to 6.1.
 }
-if runMode = 5.1 { 
+if runMode = 5.2 { // point opposit for solar panels opposite side
+	Print "Run mode is:" + runMode.
+	ff_avionics_on().
+	RCS on.
+	Print "Pointing to Sun".
+	lock steering to -sun:position.//lock pointed towards the sun to maximise solar
+	Wait 30.
+	Print "spinning".
+	set ship:control:roll to 1.//spin stabilise in orbit
+	wait 10.
+	ff_avionics_off().
+	RCS off.
+	set runMode to 6.1.
+}
+if runMode = 6.1 { 
 	Print "Run mode is:" + runMode.
 	Wait 5.
 	Shutdown.

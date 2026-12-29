@@ -65,8 +65,9 @@ Function Continue {
 }
 
 Global boosterCPU is "Hawk".
-Global boosterCPU1 is "SaturnIB".
-Global boosterCPU2 is "SaturnV".
+Global boosterCPU1 is "Saturn".
+Global boosterCPU2 is "SaturnIB".
+Global boosterCPU3 is "SaturnV".
 
 Print "Waiting for activation".
 //wait for active
@@ -77,7 +78,7 @@ if runMode = 0.1 {
 		local PROCESSOR_List is list().
 		LIST PROCESSORS IN PROCESSOR_List. // get a list of all connected cores
 		for Processor in PROCESSOR_List {
-			if (Processor:TAG = boosterCPU) or (Processor:TAG = boosterCPU1) or (Processor:TAG = boosterCPU2){ //checks to see if previous stage is present
+			if (Processor:TAG = boosterCPU) or (Processor:TAG = boosterCPU1) or (Processor:TAG = boosterCPU2) or (Processor:TAG = boosterCPU3){ //checks to see if previous stage is present
 				Set holdload to false.
 			}
 		}

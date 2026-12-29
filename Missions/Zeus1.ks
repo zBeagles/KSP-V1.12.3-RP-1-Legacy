@@ -8,7 +8,7 @@ SET TERMINAL:CHARHEIGHT TO 10.
 
 Global RunMode is 0.0.
 
-//Hawk Mk3 values 86 , 250, 250 (light 3T) or 86,200,200 (heavy 3.5T)
+//Hawk Mk3 values 86 , 250, 250 (light 3T) or 86,200,200 (heavy 3.5T) 25 heading to 67 inclination, 35 heading to 59 inclination, 40 heading to 55 inclination    
 
 local wndw is gui(300).
 set wndw:x to 400. //window start position
@@ -62,7 +62,7 @@ FOR file IN LIST(
 		wait 0.001.	
 	}
 
-Global boosterCPU is "Hawk3".
+Global boosterCPU is "Hawk".
 ff_partslist(). //standard partslist create
 
 Print "Waiting for activation".
@@ -90,7 +90,7 @@ if runMode = 0.1 {
 	ff_avionics_on().
 	RCS on.
 	SET SHIP:CONTROL:FORE to 1.0.
-	wait 5. //move away from booster.
+	wait 1. //move away from booster.
 	RCS off.
 	set runMode to 1.1.
 }

@@ -161,7 +161,7 @@ Parameter target , ascendLongDiff is 0.2.
 ////////////////////////////////////////////////////////////////
 
 function ff_CheckAbort{
-	Parameter abvert is 5, vert is 0.1, altsp is 500, airsp is 5, Qsp is 0.05, ang is 5.
+	Parameter abvert is 5, vert is 0.1, altsp is 500, airsp is 5, Qsp is 0.075, ang is 5.
 	//Print "Checking low vs: " + (verticalspeed < vert). 
 	//Print "Checking low alt: " + (alt:radar < altsp) . 
 	//Print "Checking low airsp: " + (ship:airspeed > airsp). 

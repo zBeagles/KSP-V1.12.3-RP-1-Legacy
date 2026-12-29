@@ -19,7 +19,7 @@ local box_azi is wndw:addhlayout().
   	set azivalue:style:height to 18.
 local box_pitch is wndw:addhlayout().
   	local pitch_label is box_pitch:addlabel("Start Pitch").
-  	local pitchvalue is box_pitch:ADDTEXTFIELD("87").//bio reentry speed 87, bio LEO 86.5, comms 88.25 :50 , Nav 88 : 35
+  	local pitchvalue is box_pitch:ADDTEXTFIELD("87").//bio reentry speed 87, bio LEO 86.5 and 100/90, comms 68 (inc), 88.25 and 70 , Nav 50(inc) Science 110 (max inc to get solar) 87.5 (to get above 300km) 87.75 (to get above 400km), We sat, 86.75, 80 (still gets to 350km), com 120 very high  85, 58
   	set pitchvalue:style:width to 100.
   	set pitchvalue:style:height to 18.
 local box_pitch is wndw:addhlayout().
@@ -85,8 +85,8 @@ if runMode = 2.1 {
 	Print "Run mode is:" + runMode.
 	Print steeringmanager:maxstoppingtime.
 	Print steeringmanager:TORQUEEPSILONMAX.
-	set steeringmanager:TORQUEEPSILONMAX to  0.04. //reduce rcs
-	set steeringmanager:TORQUEEPSILONMIN to  0.005. //reduce rcs
+	//set steeringmanager:TORQUEEPSILONMAX to  0.04. //reduce rcs for sci mission
+	//set steeringmanager:TORQUEEPSILONMIN to  0.005. //reduce rcs for sci mission
 	set new_Az to Compass_for_vec(ship, ship:velocity:surface).
 	ff_coastT(gv_apwait, new_Az).
 	set steeringmanager:TORQUEEPSILONMAX to  0.001.//set rcs to default
@@ -98,7 +98,7 @@ if runMode = 3.1 {
 	Print "Run mode is:" + runMode.
 	ff_COMMS().
 	ff_SpinStab(new_Az, 0, 10).
-	wait 30.
+	wait 25.
 	set runMode to 4.1.
 }
 
@@ -106,7 +106,7 @@ if runMode = 4.1 {
 	Print "Run mode is:" + runMode.
 	LOCK Throttle to 1.
 	Set SHIP:CONTROL:PILOTMAINTHROTTLE to 1.
-	wait 15. //ullage
+	wait 20. //ullage
 	Stage. //jettison avionics and start engine
 	Print "Avionics Jettison".
 	set runMode to 5.1.

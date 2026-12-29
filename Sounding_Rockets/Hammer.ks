@@ -17,7 +17,7 @@ local box_azi is wndw:addhlayout().
   	set azivalue:style:height to 18.
 local box_pitch is wndw:addhlayout().
   	local pitch_label is box_pitch:addlabel("Start Pitch").
-  	local pitchvalue is box_pitch:ADDTEXTFIELD("87").// 70 bio remove base bio and replace with strut to get over 4000 m/s
+  	local pitchvalue is box_pitch:ADDTEXTFIELD("87").// Solar/300km PE - 87.5, hardest bio 86.5 -  to get over 4000 m/s
   	set pitchvalue:style:width to 100.
   	set pitchvalue:style:height to 18.
 local somebutton is wndw:addbutton("Confirm").
@@ -85,14 +85,14 @@ if runMode = 3.1 {
 	Print "Run mode is:" + runMode.
 	ff_COMMS().
 	ff_SpinStab(gv_intAzimith, 0, 10).
-	wait 20.
+	wait 10.
 	set runMode to 4.1.
 }
 
 if runMode = 4.1 { 
 	Print "Run mode is:" + runMode.
 	LOCK Throttle to 1.
-	wait 15. //ullage
+	wait 25. //ullage
 	Stage. //jettison avionics and start engine
 	Print "Avionics Jet".
 	set runMode to 5.1.

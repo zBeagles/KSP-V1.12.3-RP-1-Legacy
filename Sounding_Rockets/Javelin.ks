@@ -88,7 +88,7 @@ if runMode = 4.1 {
 	LOCK Throttle to 1.
 	wait 15. //ullage
 	Stage. //jettison avionics and start engine
-	Print "Avionics Jet".
+	Print "Avionics Jettison".
 	set runMode to 5.1.
 }
 if runMode = 5.1 { 

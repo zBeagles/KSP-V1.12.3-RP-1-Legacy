@@ -40,22 +40,22 @@
 ////////////////////////////////////////////////////////////////
 
 function ff_EccOrbitVel{ //returns the eccentirc orbital velocity of the ship at a specific altitude and sma.
-	parameter alt is ship:Altitude.
+	parameter alti is ship:Altitude.
 	parameter sma is ship:orbit:semimajoraxis.
-	local vel is sqrt(Body:MU*((2/(alt+body:radius))-(1/sma))).
+	local vel is sqrt(Body:MU*((2/(alti + body:radius))-(1/sma))).
 	return vel.
 }
 ///////////////////////////////////////////////////////////////////////////////////	
 function ff_CircOrbitVel{ //returns the circular orbital velocity of the current ship at a specific altitude.
-	parameter alt.
-	return sqrt(Body:MU/(alt + body:radius)).
+	parameter alti.
+	return sqrt(Body:MU/(alti + body:radius)).
 }
 
 ///////////////////////////////////////////////////////////////////////////////////	
 function ff_TAr {
-	parameter r, SMA, ecc. // full orbital radius, Semimajoraxis, eccentricity.
+	parameter rad, SMA, ecc. // full orbital radius, Semimajoraxis, eccentricity.
 	local p is ff_OrbSLR(SMA, ecc).
-	local TA is arccos(p / r / ecc - 1 / ecc).
+	local TA is arccos(p / rad / ecc - 1 / ecc).
 	//Print "TAr:" + TA.
 	return TA. // Returns the True Anomoly at specified radius in degress
 
@@ -137,8 +137,8 @@ function ff_quadraticPlus {
 }
 ///////////////////////////////////////////////////////////////////////////////////	
 function ff_OrbVel {
-	parameter r, SMA, mu. // full orbital raduis, Semimajoraxis, mu.
-	return sqrt(mu * (2 / r - 1 / SMA)). //returns Orbital velocity for specific orbit and radius
+	parameter rad, SMA, mu. // full orbital raduis, Semimajoraxis, mu.
+	return sqrt(mu * (2 / rad - 1 / SMA)). //returns Orbital velocity for specific orbit and radius
 }
 ///////////////////////////////////////////////////////////////////////////////////	
 function ff_OrbPer {

@@ -5,7 +5,8 @@ SET TERMINAL:BRIGHTNESS TO 0.8.
 SET TERMINAL:CHARHEIGHT TO 10.
 Local sv_ClearanceHeight is 10. 
 
-//Hawk values 152 86.25, 160, 160
+//Hawk2 values 152 87, 160, 160. 332 if 116 inclination is required
+//Hawk3 values 152 86.25, 160, 160. 332 if 116 inclination is required
 
 // Get Mission Values
 
@@ -158,19 +159,31 @@ if runMode = 2.1 {
 	wait 400.
 	Shutdown.
 }
+if runMode = 4.1 { 
+	Print "Run mode is:" + runMode.
+	Local Starttime is time:seconds + nextnode:eta - ff_burn_time(nextnode:burnvector:mag/2).
+	Print "Start time is: " + Starttime.
+	ff_Alarm(Starttime).
+	Until Starttime < (time:seconds + 60){
+		wait 1.
+	}
+	ff_avionics_on().
+	ff_Node_exec(Starttime, 2).
+	ff_avionics_off().
+}
 
 function ff_Transfer {
 	local startSearchTime is time:seconds + (1800 - missiontime). // 30 mins after launch should be near south most point of orbit.
 	Print "startSearchTime" + startSearchTime.
 	wait 10.
-	local transfer is ff_seek(ff_freeze(startSearchTime), 0, 0, 2600, hf_APScore@).
-	return transfer.
+	local transfers is ff_seek(ff_freeze(startSearchTime), 0, 0, 2600, hf_APScore@).
+	return transfers.
 }
 
 function ff_LowerTransfer {
 	Local start is time:seconds + eta:apoapsis.
-	local transfer is ff_seek(ff_freeze(start), ff_freeze(0), ff_freeze(0), 0, hf_PerScore@).
-	return transfer.
+	local transfers is ff_seek(ff_freeze(start), ff_freeze(0), ff_freeze(0), 0, hf_PerScore@).
+	return transfers.
 }
 
 function hf_APScore{
@@ -195,8 +208,8 @@ function ff_freeze {
 }/// End Function
 
 function ff_seek {
-	parameter t, r, n, p, fitness, fine is False,
-			  data is list(t, r, n, p),
+	parameter t, rad, n, p, fitness, fine is False,
+			  data is list(t, rad, n, p),
 			  fit is hf_orbit_fitness(fitness@).  // time, radial, normal, prograde, fitness are the parameters passed in for the node to be found. passes fitness through as a delegate to orbital fitness in this case { parameter mnv. return -mnv:orbit:eccentricity. } is passed through as a local function but any scorring evaluation can be passed through
 	set data to ff_optimize(data, fit, 100). // search in 100m/s incriments
 	Print "Seek 100".
@@ -226,15 +239,15 @@ function ff_optimize {
 
 // identifies if the paramter is frozen
 function hf_frozen {
-	parameter v. 
-	return (v+""):indexof("frozen") <> -1.
+	parameter va. 
+	return (va +""):indexof("frozen") <> -1.
 }/// End Function
 
 // Returns paramters from the frozen lexicon
 function hf_unfreeze {
-	parameter v. 
-	if hf_frozen(v) return v["frozen"]. 
-	else return v.
+	parameter va. 
+	if hf_frozen(va) return va["frozen"]. 
+	else return va.
 }/// End Function
 	
 function hf_orbit_fitness {

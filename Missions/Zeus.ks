@@ -20,7 +20,7 @@ FOR file IN LIST(
 		wait 0.001.	
 	}
 
-Global boosterCPU is "Bluebird".
+Global boosterCPU is "Bluebird". 
 ff_partslist(). //stand partslist create
 
 Print "Waiting for activation".
@@ -40,6 +40,7 @@ until holdload = true {
 }
 Print "Zeus active".
 wait 0.25.
+RCS off. //used for We sat
 
 if runMode = 0.1 { 
 	Print "Run mode is:" + runMode.

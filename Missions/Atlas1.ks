@@ -54,6 +54,10 @@ on abort {
 
 }
 
+If alt:radar > 140000{
+	set isDone to true. //revents running the abort script on reload if already in orbit
+}
+
 UNTIL isDone {
 	ff_CheckAbort().
 	WAIT 1.
@@ -71,7 +75,7 @@ set val to pevalue:text.
 	set isDone to true.
 }
 
-Global boosterCPU is "Hawk".
+Global boosterCPU is "Hawk". //Hawk3
 ff_partslist(). //standard partslist create
 
 Print "Waiting for activation".

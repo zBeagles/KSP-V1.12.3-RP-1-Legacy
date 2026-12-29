@@ -119,7 +119,7 @@ if runMode = 4.1 {
 		wait 1.
 	}
 	ff_avionics_on().
-	ff_Node_exec(Starttime, 2).
+	ff_Node_exec(Starttime, 1.5).
 	ff_avionics_off().
 	set runMode to 5.1.
 }
