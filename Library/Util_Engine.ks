@@ -6,7 +6,10 @@
 		// ff_stage_delta_v,
 		// ff_burn_time
 		// ff_mdot,
-		// ff_Vel_Exhaust
+		// ff_Vel_Exhaust,
+		// ff_engineTagOn,
+		// ff_engineTagOff,
+		// ff_landThrottle
 
 /////////////////////////////////////////////////////////////////////////////////////	
 //File Functions	
@@ -318,3 +321,37 @@ function ff_RCS {
 }/// End Function
 	
 ///////////////////////////////////////////////////////////////////////////////////	
+///////////////////////////////////////////////////////////////////////////////////
+function ff_engineTagOn{
+	parameter engTag.
+	Local englist is List().
+	LIST ENGINES IN engList. 
+	FOR eng IN engList { 
+		IF eng:TAG =engTag { 
+			if eng:ALLOWRESTART{
+				eng:activate. 
+				Print "Engine On". 
+			}
+		}
+	}
+}
+///////////////////////////////////////////////////////////////////////////////////
+function ff_engineTagOff{
+	parameter engTag.
+	Local englist is List().
+	LIST ENGINES IN engList. 
+	FOR eng IN engList { 
+		IF eng:TAG =engTag { 
+			if eng:ALLOWSHUTDOWN{
+				eng:shutdown. 
+				//Print "Engine off".
+			} 
+		}
+	}
+}
+function ff_landThrottle {
+	parameter hgt, minT is 0.36.
+	local need is ship:mass * (9.81 + ship:verticalspeed^2 / (2 * max(hgt, 0.5))).  // kN
+	local frac is need / max(ship:availablethrust, 1).
+	return min(1, max(0.01, (frac - minT) / (1 - minT))).
+}

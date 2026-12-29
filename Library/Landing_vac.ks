@@ -385,8 +385,8 @@ Function ff_LandingPointSetup{
 ////////////////////////////////////////////////////////////////
 Function hf_Fall{
 //Fall Predictions and Variables
-	Parameter Grav, baseALTRADAR is ALT:RADAR.
-	local fallTime is ff_quadraticPlus(-Grav/2, -ship:verticalspeed, baseALTRADAR).//r = r0 + vt - 1/2at^2 ===> Quadratic equiation 1/2*at^2 + bt + c = 0 a= acceleration, b=velocity, c= distance
+	Parameter Grav, offset is 0.
+	local fallTime is ff_quadraticPlus(-Grav/2, -ship:verticalspeed, (alt:radar + offset) - SHIP:GEOPOSITION:TERRAINHEIGHT).//r = r0 + vt - 1/2at^2 ===> Quadratic equiation 1/2*at^2 + bt + c = 0 a= acceleration, b=velocity, c= distance
 	local fallVel is abs(ship:verticalspeed) + (Grav*fallTime).//v = u + at
 	local fallAcc is (ship:AVAILABLETHRUST/ship:mass). // note is is assumed this will be undertaken in a vaccum so the thrust and ISP will not change. Otherwise if undertaken in the atmosphere drag will require a variable thrust engine so small variations in ISP and thrust won't matter becasue the thrust can be adjusted to suit.
 	local fallDist is (fallVel^2)/ (2*(fallAcc)). // v^2 = u^2 + 2as ==> s = ((v^2) - (u^2))/2a 

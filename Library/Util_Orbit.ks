@@ -33,7 +33,9 @@
 		// ff_Orbit_Ang_Mom,
 		// ff_Orbit_KE,
 		// ff_Orbit_PE,
-		// ff_OrbitSplitVel
+		// ff_OrbitSplitVel,
+		// ff_impact_UTs,
+		// ff_ground_track
 
 ////////////////////////////////////////////////////////////////
 //File Functions
@@ -253,7 +255,63 @@ function ff_OrbitSplitVel{
 ////////////////////////////////////////////////////////////////
 //Helper Functions
 ////////////////////////////////////////////////////////////////
-
-
-
-
+///////////////////////////////////////////////////////////////////////////////////
+FUNCTION ff_impact_UTs {//returns the Universal Time of the ship's impact with ground, NOTE: only works for non hyperbolic orbits
+	PARAMETER minError IS 1, sealevel is -100000.
+	IF NOT (DEFINED impact_UTs_impactHeight) { GLOBAL impact_UTs_impactHeight IS 0. }
+	LOCAL startTime IS TIME:SECONDS.
+	LOCAL craftOrbit IS SHIP:ORBIT.
+	LOCAL sma IS craftOrbit:SEMIMAJORAXIS.
+	LOCAL ecc IS craftOrbit:ECCENTRICITY.
+	LOCAL craftTA IS craftOrbit:TRUEANOMALY.
+	LOCAL orbitPeriod IS craftOrbit:PERIOD.
+	LOCAL ap IS craftOrbit:APOAPSIS.
+	LOCAL pe IS craftOrbit:PERIAPSIS.
+	LOCAL Alt_TA is hf_alt_to_ta(sma,ecc,SHIP:BODY,MAX(MIN(impact_UTs_impactHeight,(ap - 1)),(pe + 1)))[1].
+	LOCAL impactUTs IS startTime + hf_time_between_two_ta(ecc,orbitPeriod,craftTA,Alt_TA).
+	//Print "impactUTs:" + impactUTs.
+	LOCAL newImpactHeight IS max(ff_ground_track(impactUTs):TERRAINHEIGHT, sealevel).
+	SET impact_UTs_impactHeight TO (impact_UTs_impactHeight + newImpactHeight) / 2.
+	RETURN LEX("time",impactUTs,//the UTs of the ship's impact
+	"impactHeight",impact_UTs_impactHeight,//the aprox altitude of the ship's impact
+	"converged",((ABS(impact_UTs_impactHeight - newImpactHeight) * 2) < minError)).//will be true when the change in impactHeight between runs is less than the minError
+}
+///////////////////////////////////////////////////////////////////////////////////
+FUNCTION hf_alt_to_ta {//returns a list of the true anomalies of the 2 points where the craft's orbit passes the given altitude
+	PARAMETER sma,ecc,bodyIn,altIn.
+	LOCAL rad IS altIn + bodyIn:RADIUS.
+	LOCAL taOfAlt IS ARCCOS((-sma * ecc^2 + sma - rad) / (ecc * rad)).
+	RETURN LIST(taOfAlt,360-taOfAlt).//first true anomaly will be as orbit goes from PE to AP
+}
+///////////////////////////////////////////////////////////////////////////////////
+FUNCTION hf_time_between_two_ta {//returns the difference in time between 2 true anomalies, traveling from taDeg1 to taDeg2
+	PARAMETER ecc,periodIn,taDeg1,taDeg2.
+	
+	LOCAL maDeg1 IS hf_ta_to_ma(ecc,taDeg1).
+	LOCAL maDeg2 IS hf_ta_to_ma(ecc,taDeg2).
+	
+	LOCAL timeDiff IS periodIn * ((maDeg2 - maDeg1) / 360).
+	
+	RETURN MOD(timeDiff + periodIn, periodIn).
+}
+///////////////////////////////////////////////////////////////////////////////////
+FUNCTION hf_ta_to_ma {//converts a true anomaly(degrees) to the mean anomaly (degrees) NOTE: only works for non hyperbolic orbits
+	PARAMETER ecc,taDeg.
+	LOCAL eaDeg IS ARCTAN2(SQRT(1-ecc^2) * SIN(taDeg), ecc + COS(taDeg)).
+	LOCAL maDeg IS eaDeg - (ecc * SIN(eaDeg) * CONSTANT:RADtoDEG).
+	RETURN MOD(maDeg + 360,360).
+}
+///////////////////////////////////////////////////////////////////////////////////
+FUNCTION ff_ground_track {	//returns the geocoordinates of the ship at a given time(UTs) adjusting for planetary rotation over time
+	PARAMETER posTime.
+	LOCAL pos IS POSITIONAT(SHIP,posTime).
+	LOCAL localBody IS SHIP:BODY.
+	LOCAL rotationalDir IS VDOT(localBody:NORTH:FOREVECTOR,localBody:ANGULARVEL). //the number of radians the body will rotate in one second (negative if rotating counter clockwise when viewed looking down on north
+	LOCAL timeDif IS posTime - TIME:SECONDS.
+	LOCAL posLATLNG IS localBody:GEOPOSITIONOF(pos).
+	LOCAL longitudeShift IS rotationalDir * timeDif * CONSTANT:RADTODEG.
+	LOCAL newLNG IS MOD(posLATLNG:LNG + longitudeShift ,360).
+	IF newLNG < - 180 { SET newLNG TO newLNG + 360. }
+	IF newLNG > 180 { SET newLNG TO newLNG - 360. }
+	RETURN LATLNG(posLATLNG:LAT,newLNG).
+}

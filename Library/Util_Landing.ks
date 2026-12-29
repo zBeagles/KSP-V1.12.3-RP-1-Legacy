@@ -14,6 +14,7 @@
 	// local Util_landing is lex(
 		// "Suicide_info", ff_Suicide_info@
 		//ff_goodLand
+		//ff_GeoConv
 	// ).
 
 ////////////////////////////////////////////////////////////////
@@ -126,6 +127,28 @@ Function ff_goodLand{ // this is to be reviewed and parts put in vac_landing
 
 ////////////////////////////////////////////////////////////////
 
+
+///////////////////////////////////////////////////////////////////////////////////
+function ff_GeoConv{ //Find the co-ordinates a specific distance and heading from another point.
+	parameter dist, brng, lat1, long1.//km, deg 0-360, deg-180+180, deg-90+90
+	Print dist. 
+	//Set brng to brng * constant:DegToRad.
+	Print brng.
+	Set lat1 to lat1 * constant:DegToRad.
+	Print lat1.
+	Set long1 to long1 * constant:DegToRad.
+	Print long1.
+	local lat2 is arcSin((sin(lat1) * cos(dist/6372)) + (cos(lat1) * sin(dist/6372) * cos(brng))).
+	Print Lat2 * constant:RadToDeg.
+	local long2 is long1 + arcTan2(sin(brng) * sin(dist/6372) * cos(lat1), cos(dist/6372) - (sin(lat1) * sin(lat2))).
+
+//DEBUG
+	// Print sin(brng) * sin(dist/6372) * cos(lat1).
+	// Print cos(dist/6372) - (sin(lat1) * sin(lat2)).
+	// Print arcTan2(sin(brng) * sin(dist/63872) * cos(lat1), cos(dist/6372) - (sin(lat1) * sin(lat2))).
+	// Print Long2 * constant:RadToDeg. 
+	return latlng(lat2 * constant:RadToDeg, long2 * constant:RadToDeg).
+}
 
 ////////////////////////////////////////////////////////////////
 //Helper Functions
@@ -300,4 +323,21 @@ function scalarProj { //Scalar projection of two vectors. Find component of a al
 	if b:mag = 0 { PRINT "scalarProj: Tried to divide by 0. Returning 1". RETURN 1. } //error check
 	RETURN VDOT(a, b) * (1/b:MAG).
 }
-
+///////////////////////////////////////////////////////////////////////////////////
+function hf_convertPosvecToGeocoord { //Find the co-ordinates for a specific position vector relative to the ship.
+	parameter posvec.
+	//sphere coordinates relative to xyz-coordinates
+	local lat is 90 - vang(v(0,1,0), posvec).
+	//circle coordinates relative to xz-coordinates
+	local equatvec is v(posvec:x, 0, posvec:z).
+	local phi is vang(v(1,0,0), equatvec).
+	if equatvec:z < 0 {
+		set phi to 360 - phi.
+	}
+	//angle between x-axis and geocoordinates
+	local alpha is vang(v(1,0,0), latlng(0,0):position - ship:body:position).
+	if (latlng(0,0):position - ship:body:position):z >= 0 {
+		set alpha to 360 - alpha.
+	}
+	return latlng(lat, phi + alpha).
+}

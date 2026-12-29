@@ -5,6 +5,7 @@
 	"Util_Engine".
 	"Util_Vessel".
 	"Util_Orbit". 
+	"Util_Landing".
 ///////////////////////////////////////////////////////////////////////////////////
 ///// List of functions that can be called externally
 ///////////////////////////////////////////////////////////////////////////////////
@@ -13,7 +14,16 @@
 		// "DO_Burn", ff_DO_Burn@,
 		// "SD_Burn", ff_SD_Burn@,
 		// "Reentry", ff_Reentry@,
-		// "ParaLand", ff_ParaLand@
+		// "ParaLand", ff_ParaLand@,
+		// "burnStopAlt", ff_burnStopAlt@,
+		// "AtmFall", ff_AtmFall@,
+		// "Last_impact", ff_Last_impact@,
+		// "Last_impact_dist", ff_Last_impact_dist@,
+		// "Last_impactLong", ff_Last_impactLong@,
+		// "srfretrogradepitch", ff_srfretrogradepitch@,
+		// "srfretrogradehdg", ff_srfretrogradehdg@,
+		// "getSteeringVectors", ff_getSteeringVectors@,
+		// "getSteeringBoost", ff_getSteeringBoost@
 	// ).
 	
 ////////////////////////////////////////////////////////////////
@@ -177,4 +187,191 @@
 		RCS off.
 	}// End Function
 
+	function ff_burnStopAlt { // height left over if the burn starts now
+	parameter hgt, thr, isp, cda is 10, spool is 1.5.
+	local spd is -ship:verticalspeed.
+	local mss is ship:mass.                                  // t
+	local flow is thr / (isp * 9.80665).                     // t/s
+	local dt is 0.5.
+	set hgt to hgt - spd * spool.
+	until spd <= 0 or hgt < -3000 {
+		local rho is 1.225 * constant:e^(-max(hgt,0)/8500).
+		local drag is 0.5 * rho * cda * spd^2 / 1000.         // kN, Cd x area = 10 m2, tune
+		set hgt to hgt - spd * dt.
+		set spd to spd - ((thr + drag) / mss - 9.81) * dt.
+		set mss to mss - flow * dt.
+	}
+	return hgt.
+}
+
+///////////////////////////////////////////////////////////////////////////////////
+	
+	Function ff_AtmFall{
+		parameter offset is 0.
+	//Fall Predictions and Variables
+		local Grav is body:mu / (ship:Altitude + body:radius)^2.
+		local fallTime is ff_quadraticPlus(-Grav/2, -ship:verticalspeed, (alt:radar + offset) - SHIP:GEOPOSITION:TERRAINHEIGHT).//r = r0 + vt - 1/2at^2 ===> Quadratic equiation 1/2*at^2 + bt + c = 0 a= acceleration, b=velocity, c= distance
+		local fallVel is abs(ship:verticalspeed) + (Grav*fallTime).//v = u + at
+		local disthorz is falltime*ship:velocity:surface.
+
+		local arr is lexicon().
+		arr:add ("fallTime", fallTime).
+		arr:add ("fallVel", fallVel).
+		arr:add ("disthorz", disthorz).
+	
+		Return(arr).
+	}
+
+///////////////////////////////////////////////////////////////////////////////////
+	
+	function ff_Last_impact { ///Find the co-ordinates where the ship will impact the surface
+		Parameter offset is 0, adjust is 1, rel_position is ship:position-ship:body:position.
+		local falling is ff_AtmFall(offset).
+		local impact_position is (ship:velocity:surface * adjust) * falling["falltime"] + rel_position.
+		local impact is hf_convertPosvecToGeocoord(impact_position).
+	    return impact.
+	}
+
+///////////////////////////////////////////////////////////////////////////////////
+	
+	function ff_Last_impact_dist { ///Find the co-ordinates where the ship will impact the surface based on a set picth direction distance
+		Parameter dist, offset is 0, rel_position is ship:position-ship:body:position.
+		local falling is ff_AtmFall(offset).
+		Local base_dist is Ship:GroundSpeed * falling["falltime"].//distance over theat time
+		Local Base_dist_factor is abs(dist/base_dist).//create a factor to the better calculated distance
+		local impact_position is ship:velocity:surface * falling["falltime"]*Base_dist_factor + rel_position.//create a vector based on this with no Yaw (makes unstable)
+		local impact is hf_convertPosvecToGeocoord(impact_position). //determine Geocord
+	    return impact.
+	}
+
+///////////////////////////////////////////////////////////////////////////////////
+	
+	function ff_Last_impactLong { ///Find the co-ordinates where the ship will impact the surface in atmosphere
+		Parameter CoDrag, Area, offset is 0, adjust is 1, rel_position is ship:position-ship:body:position.
+		local falling is ff_AtmFall(offset).//get free fall information (no allowance for air resistance so worst case)
+		Local s_Alt is ship:Altitude.
+		local profiletime is 0.
+		local VerVel is Ship:VerticalSpeed.
+		local HorzVel is Ship:GroundSpeed.
+		local Vel is sqrt((VerVel*VerVel) + (HorzVel*HorzVel)).
+		local ang is abs(arcsin(VerVel/Vel)).
+		local SMass is ship:mass.
+		local Dist is 0.
+		local Drag is 0.
+		local accDrag is 0.
+		local VertAcc is 0.
+		local HorzAcc is 0.
+
+		Until (s_Alt =0){
+		// find aero force in each vector
+			Set Drag to (0.5*CoDrag*Area*(ship:Body:atm:altitudepressure(s_Alt)/ship:Body:atm:altitudepressure(0))*Vel*Vel).
+			Set accDrag to Drag/(SMass*1000).
+			Set VertAcc to  -9.81 + sin(ang)*accDrag.
+			Set HorzAcc to cos(ang)*accDrag.
+
+		//New values
+			Set VerVel to min(-100, VerVel + VertAcc).
+			Set HorzVel to HorzVel - (HorzAcc).
+			Set s_Alt to max(0,s_Alt + VerVel). 
+			Set Dist to Dist + HorzVel.
+			Set Vel to sqrt((VerVel*VerVel) + (HorzVel*HorzVel)).
+			Set ang to abs(arcsin(VerVel/Vel)). 
+
+		//DEBUG	
+			// Print "Vel:"+Vel.
+			// Print "Vvel:"+VerVel.
+			// Print "Hvel:"+Horzvel.
+			// Print "VAcc:"+VertAcc.
+			// Print "HAcc:"+HorzAcc.
+			// Print "Alt:"+s_Alt.
+			// Print "Drag:"+Drag.
+			// Print "Dragacc:"+accDrag.
+			// Print "Dens:"+(ship:Body:atm:altitudepressure(s_Alt)/ship:Body:atm:altitudepressure(0)).
+			// Print Profiletime.
+			// Print ang.
+			// Print Dist.
+
+			Set Profiletime to Profiletime +1.
+		}
+		local northPole is latlng(90,0).
+		local head is mod(180 - northPole:bearing,360). //navball heading (read only) set to 180 instead of 360 due to inverse
+		Print "Brng:"+head.
+			local arr is lexicon().
+		arr:add ("Dist", Dist).
+		arr:add ("Geo", ff_GeoConv(Dist/1000, head, ship:latitude, ship:longitude)).
+	
+		Return(arr).
+	}
+
+///////////////////////////////////////////////////////////////////////////////////
+	
+	function ff_srfretrogradepitch { // identify the surface retorgrade pitch
+		set progradepitch to 90 - vectorangle(ship:up:vector, ship:velocity:surface).
+		return -progradepitch.
+	}
+
+///////////////////////////////////////////////////////////////////////////////////
+	
+	function ff_srfretrogradehdg {// identify the surface retorgrade heading
+
+	    local trig_x is vdot( heading( 90, 0 ):vector, ship:srfprograde:vector ).
+	    local trig_y is vdot( heading(  0, 0 ):vector, ship:srfprograde:vector ).
+
+	    return mod( arctan2( trig_x, trig_y ) +360 + 180, 360 ).
+	}
+
+///////////////////////////////////////////////////////////////////////////////////
+	
+	function ff_getSteeringVectors {
+		Parameter tgt, impact. // provided in position format
+
+		local ImpactVector is (SHIP:POSITION - impact). //in 3D
+	    local tgtVector is (SHIP:POSITION - tgt). // in 3D
+		local gndtgtVector is vxcl(SHIP:UP:Vector, tgtVector). //in Ground plane only
+		local gndImpactVector is vxcl(SHIP:UP:Vector, ImpactVector). //in Ground plane only
+
+		Set vec_yaw to vxcl (gndtgtVector,gndImpactVector).//yaw perpendicular to ground (points in ground plane)
+
+		local vertImpactVector is vxcl(vec_yaw, ImpactVector). //in vertical plane only
+		local verttgtVector is vxcl(vec_yaw, tgtVector). //in vertical plane only
+	
+		set ang_pitch to vertImpactVector:mag - verttgtVector:mag.
+		Print "vert".
+		Print vertImpactVector:mag.
+		Print verttgtVector:mag.
+
+		set ang_yaw to -vec_yaw:mag.
+
+		set upwards to ship:up:vector. //skyward
+		set forewards to ship:facing:vector. //fore pointing direction of the nose
+		set righthor to vcrs(upwards,forewards). //right horizons
+
+	//DEBUG	
+		//set vd5 to vecdraw(v(0,0,0), righthor*1000, red, "righthor", 1.0, true, 0.2).
+		set vd6 to vecdraw(v(0,0,0), vec_yaw, green, "vec_yaw", 1.0, true, 0.2).
+
+		if VANG(righthor,vec_yaw) < 45{
+			set ang_yaw to -ang_yaw.	
+		}
+	
+		local arr is lexicon().
+		arr:add ("yaw", ang_yaw).
+		arr:add ("pitch", ang_pitch).
+		arr:add ("yawVec", vec_yaw).
+		arr:add ("pitchVec", gndtgtVector).
+	
+		Return(arr).
+	}
+
+///////////////////////////////////////////////////////////////////////////////////
+	
+	function ff_getSteeringBoost { //used for boost back burn direction
+		Parameter tgt, impact.
+	    local errorVector is (impact:position - tgt:position).
+	    local velVector is -ship:velocity:surface.
+	    local result is ((velVector + errorVector) * -1).
+		local result is  result + up:vector.// * pitch).
+
+	    return (lookDirUp(result, up:vector)).
+	}
 
