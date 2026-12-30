@@ -187,6 +187,8 @@
 		RCS off.
 	}// End Function
 
+///////////////////////////////////////////////////////////////////////////////////	
+
 	function ff_burnStopAlt { // height left over if the burn starts now
 	parameter hgt, thr, isp, cda is 10, spool is 1.5.
 	local spd is -ship:verticalspeed.

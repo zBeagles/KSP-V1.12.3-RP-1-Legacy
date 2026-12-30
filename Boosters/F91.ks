@@ -38,11 +38,16 @@ FOR file IN LIST(
 	Global CoD is 0.8.
 	Global SurfArea is 10.
 //Landing values
-	local landFrac is 0.85.   // throttle fraction planned for the burn
+	local landFrac is 0.65.   // throttle fraction planned for the burn
 	local landCdA is 10.      // drag area m2, tune
 	local landSpool is 1.5.   // engine start-up seconds
-	local landIsp is ship:partstagged("1DC")[0]:slisp.   // read from the engine
 
+	local landIsp is 285.                 // fallback if the engine is not found
+	LIST ENGINES IN landEngs.
+	FOR e IN landEngs {
+		IF e:TAG = "1DC" { set landIsp to e:SLISP. }
+	}
+	print "landIsp = " + landIsp.
 
 
 //Target Offsets
@@ -139,6 +144,54 @@ FOR file IN LIST(
 		wndw:hide().
 		set isDone to true.
 	}
+
+//DESCENT LOGGER (added): one row a second to 0:/f91_descent.csv from runmode 4 on. Does not steer or throttle.
+//cda_m2 is only valid when thrust_kN is 0. Delete down to "END LOGGER" to remove.
+GLOBAL dl_file IS "0:/f91_descent.csv".
+GLOBAL dl_next IS TIME:SECONDS + 1.
+GLOBAL dl_started IS FALSE.
+GLOBAL dl_engs IS LIST().
+GLOBAL dl_lastV IS 0.
+GLOBAL dl_lastT IS 0.
+GLOBAL dl_lastQ IS 0.
+
+WHEN TIME:SECONDS > dl_next THEN {
+	SET dl_next TO TIME:SECONDS + 1.
+	// writing to the archive without a connection would stop the landing script, so skip the row
+	IF Runmode >= 4 AND Runmode < 7 AND HOMECONNECTION:ISCONNECTED {
+		IF NOT dl_started {
+			SET dl_started TO TRUE.
+			LIST ENGINES IN dl_engs.
+			LOG "time_s,runmode,alt_m,radar_m,speed_ms,vspeed_ms,gspeed_ms,mass_t,q_kPa,thrust_kN,aoa_deg,fins,drag_kN,cda_m2,decel_g" TO dl_file.
+		}
+		LOCAL dl_t IS TIME:SECONDS.
+		LOCAL dl_v IS SHIP:VELOCITY:SURFACE:MAG.
+		LOCAL dl_vs IS SHIP:VERTICALSPEED.
+		LOCAL dl_m IS SHIP:MASS.
+		LOCAL dl_q IS SHIP:Q * 101.325.
+		LOCAL dl_th IS 0.
+		FOR dl_e IN dl_engs { SET dl_th TO dl_th + dl_e:THRUST. }
+		LOCAL dl_d IS 0.
+		LOCAL dl_c IS 0.
+		LOCAL dl_a IS 0.
+		IF dl_lastT > 0 AND dl_t - dl_lastT < 3 AND dl_v > 1 {
+			SET dl_a TO (dl_lastV - dl_v) / (dl_t - dl_lastT).
+			LOCAL dl_g IS BODY:MU / (BODY:RADIUS + SHIP:ALTITUDE)^2.
+			SET dl_d TO dl_m * (dl_a - dl_g * dl_vs / dl_v).
+			LOCAL dl_qm IS (dl_q + dl_lastQ) / 2. // drag is an average over the last second, so use the average q
+			IF dl_qm > 0.1 { SET dl_c TO dl_d / dl_qm. }
+		}
+		LOG ROUND(dl_t,2) + "," + Runmode + "," + ROUND(SHIP:ALTITUDE) + "," + ROUND(ALT:RADAR) + "," + ROUND(dl_v,1) + "," + ROUND(dl_vs,1) + "," + ROUND(SHIP:GROUNDSPEED,1) + "," + ROUND(dl_m,2) + "," + ROUND(dl_q,2) + "," + ROUND(dl_th) + "," + ROUND(VANG(SHIP:FACING:FOREVECTOR, -SHIP:VELOCITY:SURFACE),1) + "," + BRAKES + "," + ROUND(dl_d,1) + "," + ROUND(dl_c,2) + "," + ROUND(dl_a/9.80665,2) TO dl_file.
+		SET dl_lastV TO dl_v.
+		SET dl_lastT TO dl_t.
+		SET dl_lastQ TO dl_q.
+	}
+	PRESERVE.
+}
+//END LOGGER
+
+
+
 
 //DEBUG and Global variables	
 	Print "Start Heading: " + sv_intAzimith.
@@ -548,7 +601,7 @@ Until Runmode = 100 {
 		Set SteeringManager:YAWTORQUEADJUST to 50.
 		Set SteeringManager:ROLLTORQUEADJUST to 1.
 
-
+		lock L_impact to ff_Last_impact(radarOffset + grndOffset).
 		Set impactData to ff_impact_UTs().//orbit only impact time in UT
 		Print "Diff:" + hf_geoDistance(ff_ground_track(impactData["time"]),gl_TargetLatLngBoost). //see were the impact point difference is at start of runmode
 		
@@ -598,9 +651,9 @@ Until Runmode = 100 {
 		Print "Diff:" + hf_geoDistance(ff_ground_track(impactData["time"]),gl_TargetLatLng).
 
 	//Change control authourity
-		Set SteeringManager:PITCHTORQUEADJUST to 0.01. //was 1
-		Set SteeringManager:YAWTORQUEADJUST to 0.01. //was 1
-		Set SteeringManager:ROLLTORQUEADJUST to 0.001. //was 0.1
+		Set SteeringManager:PITCHTORQUEADJUST to 0.01. //was 0.01
+		Set SteeringManager:YAWTORQUEADJUST to 0.01. //was 0.01
+		Set SteeringManager:ROLLTORQUEADJUST to 0.001. //was 0.01
 
 	//Start the burn
 		Lock Throttle to 1.
@@ -640,6 +693,7 @@ Until Runmode = 100 {
 	}
 
 //Landing Glide
+
 		
 	if runmode = 5{
 		
@@ -663,13 +717,33 @@ Until Runmode = 100 {
 		
 		///First part of glide settings (earth rotation still counts)
 
+		//Change control authourity
+		Set SteeringManager:PITCHTORQUEADJUST to 50.   // full torque for the first 10 s
+		Set SteeringManager:YAWTORQUEADJUST to 50.
+		set glideT0 to time:seconds.
+
 		set steeringmanager:maxstoppingtime to 10.
 
-		set northPID to PIDLOOP(5, 0.3, 0, -4, 4).   // output is sideways push in m/s^2
-		set eastPID to PIDLOOP(5, 0.3, 0, -4, 4).
+// PID setup: starts off leaning about 10 deg toward the target while the PID responds
+
+		set northPID to PIDLOOP(5, 0.3, 0, -15, 15).   // output is sideways push in m/s^2
+		set eastPID to PIDLOOP(5, 0.3, 0, -15, 15).
 		lock steering to ster.
+
+		local aoaTilt is 15 * constant:degtorad.                                    // starting lean
+		local aoaAuth is (ship:availablethrust * landFrac - ship:q * 101.325 * 25) / ship:mass * constant:degtorad.
+		local aoaPush is aoaTilt * aoaAuth.                                         // sideways push in m/s^2 that gives that lean
+		local aoaDir is vxcl(up:vector, gl_TargetLatLngSafe:altitudeposition(0)):normalized.
+		set northPID:setpoint to -aoaPush * vdot(aoaDir, heading(0,0):vector).      // setpoint sets the starting output
+		set eastPID:setpoint to -aoaPush * vdot(aoaDir, heading(90,0):vector).
+
 	//high altitude glide and fixed attitude for braking
 		until (trueRadar < 6000) {//or ( dist_offset < 100){ //set at 25000 or when landing point is within 100m
+
+			if time:seconds - glideT0 > 10 and steeringmanager:pitchtorqueadjust > 1 {
+				Set SteeringManager:PITCHTORQUEADJUST to 1.
+				Set SteeringManager:YAWTORQUEADJUST to 1.
+			}
 
 			if (LndMode > 1){
 				Print "ASDS Tgt".			
@@ -703,6 +777,9 @@ Until Runmode = 100 {
 			//LOG MISSIONTIME + "," + ship:altitude + "," + airSpeed + "," + Groundspeed + "," + verticalSpeed + "," + pitch + hf_geoDistance(SHIP:GEOPOSITION,gl_TargetLatLng) + "," + ship:mass + "," + ship:availableThrust TO "0:/dataoutput.csv".
 			wait 0.15.
 		}
+		//DATA LOGGER
+		IF EXISTS("0:/f91_burn.csv") { DELETEPATH("0:/f91_burn.csv"). }
+		LOG "time_s,radar_m,vspeed_ms,speed_ms,mass_t,throttle,avail_kN,thrust_kN,stopDist_m,maxDecel_ms2,idealThr,burnStop_m,target_err_m" TO "0:/f91_burn.csv".
 
 				
 		until ff_burnStopAlt(trueRadar, ship:availablethrust * landFrac, landIsp, landCdA, landSpool) < 10 {
@@ -751,16 +828,7 @@ Until Runmode = 100 {
 			set vd3 to vecdraw(v(0,0,0), SHIP:GEOPOSITION:position:vec, yellow, "shadow", 1.0, true, 0.2).
 			set vd4 to vecdraw(v(0,0,0), L_impact:ALTITUDEPOSITION(0):vec, red, "L_Landing", 1.0, true, 0.2).
 			
-			LOG MISSIONTIME + "," + 
-			trueRadar + "," + 
-			airSpeed + "," + 
-			ship:Groundspeed + "," + 
-			verticalSpeed + "," + 
-			pitch + "," + 
-			downrange + "," + 
-			ship:mass + "," + 
-			ship:availableThrust 
-			TO "0:/dataoutput.csv".
+			LOG (round(time:seconds,2)) + "," + round(trueRadar,1) + "," + round(ship:verticalspeed,1) + "," + round(ship:velocity:surface:mag,1) + "," + round(ship:mass,2) + "," + round(throttle,3) + "," + round(ship:availablethrust,0) + "," + round(ship:thrust,0) + "," + round(stopDist,1) + "," + round(maxDecel,2) + "," + round(idealThrottle,3) + "," + round(ff_burnStopAlt(trueRadar, ship:availablethrust*landFrac, landIsp, landCdA, landSpool),1) + "," + round(hf_geoDistance(SHIP:GEOPOSITION, gl_TargetLatLngSafe),1) TO "0:/f91_burn.csv".
 
 			wait 0.1.
 		}
@@ -847,7 +915,7 @@ lock steering to ster.
 			if (idealThrottle > 0.2) and (idealThrottle < 0.4){
 				//Set throt_lim to 0.75.
 			}
-			if idealThrottle < 0.2{
+			if idealThrottle < 0.35{ //was 0.2
 				ff_engineTagOff("1DEC").
 				//Set throt_lim to 1.
 				set fullthrust to 0.
@@ -884,6 +952,7 @@ lock steering to ster.
 
 			wait 0.01.
 		}
+		LOG "END," + round(time:seconds,2) + "," + ship:status + "," + round(ship:verticalspeed,1) + "," + round(trueRadar,1) TO "0:/f91_burn.csv".
 		Lock throttle to 0.	
 		Set runmode to 7.
 	}
@@ -891,7 +960,7 @@ lock steering to ster.
 	Print SHIP:GEOPOSITION.
 	Print alt:radar.
 	Shutdown. //ends the script
-}
+
 
 //////////////////////////////////////////////////////////////////////////
 ///////////////////////FUNCTIONS
@@ -919,17 +988,20 @@ function ff_pidSteer {
 	local bodyF is ship:q * 101.325 * sideArea.  // kN per radian
 	local auth is (ship:thrust - bodyF) / ship:mass * constant:degtorad.
 
-	if abs(auth) < 0.05 {
+	if abs(auth) < 0.005 {
 		print "HOLD".
 		return lookdirup(retro, facing:topvector).
 	}
-	local lim is 10.
+	local lim is 20.
 	if burning { set lim to 5. }
 	if auth > 0 and ship:thrust > 1.3 * bodyF { set lim to 12. }
 	if auth > 0 { print "ENGINE " + auth. } else { print "BODY " + auth. }
 
 	local side is vxcl(retro, (pushN * nV + pushE * eV) * (1 / auth)).
 	if side:mag < 0.01 { return lookdirup(retro, facing:topvector). }
+
+	print "req_lean " + round(min(lim, side:mag),1) + " pushN " + round(pushN,2) + " pushE " + round(pushE,2) + " auth " + round(auth,3) + " lim " + round(lim,1) + " tgo " + round(tgo,1) + " miss " + round(miss:mag,0).
+
 	return lookdirup(retro + tan(min(lim, side:mag)) * side:normalized, facing:topvector).
 }
 
