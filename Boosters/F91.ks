@@ -22,7 +22,7 @@ FOR file IN LIST(
 	global up_trim is -30. // m/s when to stick only upright on landing-30
 	global leg_trim is 200. // height to deploy legs
 	global stop_trim is 0. // target distance below surface to force landing (noramlly negative for underground but plus for drone ships).20
-	global dist_trim is 1000. // dist from landing to target margin in which can stop boost back.
+	global dist_trim is 2000. // dist from landing to target margin in which can stop boost back.
 	Global radarOffset is -48.	 // The value of alt:radar when landed (on gear)
 	Global grndOffset is 0. //Distance above the ground of the landing spot (ie. bulding).
 	Global EngineStartTime is TIME:SECONDS.
@@ -37,10 +37,11 @@ FOR file IN LIST(
 	Global overshoot is 0.
 	Global CoD is 0.8.
 	Global SurfArea is 10.
+
 //Landing values
-	local landFrac is 0.65.   // throttle fraction planned for the burn
-	local landCdA is 10.      // drag area m2, tune
-	local landSpool is 1.5.   // engine start-up seconds
+	local landFrac is 0.75.   // throttle fraction planned for the burn ideally 0.75 but can be adjusted to 0.8 for more agressive landing
+	local landCdA is 15.      // drag area m2, tune to the craft specifics
+	local landSpool is 1.5.   // engine start-up seconds specific to the engines
 
 	local landIsp is 285.                 // fallback if the engine is not found
 	LIST ENGINES IN landEngs.
@@ -62,8 +63,8 @@ FOR file IN LIST(
 	Global gl_TargetLatLng is latlng(28.49751, -80.53525). // Spacex LZ-1, long bigger negative goes west
 
 //Droneship co-ords
-	Global gl_ALT_TargetLatLng is latlng(28.45, -74.30). //11 tonne
-	//Global gl_ALT_TargetLatLng is latlng(28.45, -73.75). 16.5 tonne
+	//Global gl_ALT_TargetLatLng is latlng(28.45, -74.30). //11 tonne
+	Global gl_ALT_TargetLatLng is latlng(28.45, -73.75). //16.5 tonne
 
 // Get Booster Values
 	Print core:tag.
@@ -88,7 +89,7 @@ FOR file IN LIST(
 
 	local box_pitch is wndw:addhlayout().
 		local pitch_label is box_pitch:addlabel("Start Pitch").
-		local pitchvalue is box_pitch:ADDTEXTFIELD("85"). // RTLS 85 for mode 1 and 84 for mode 1, ASDS: 11 tonne = 84, ASDS 16.5 tonne = 84.75
+		local pitchvalue is box_pitch:ADDTEXTFIELD("85"). // RTLS 85 for all mode 1, ASDS: 11 tonne = 84(if using mode 2), ASDS 16.5 tonne = 84.75
 		set pitchvalue:style:width to 100.
 		set pitchvalue:style:height to 18.
 
@@ -206,8 +207,8 @@ WHEN TIME:SECONDS > dl_next THEN {
 // Set up stage values based on landing mode
 	If sv_Stage1_dV < 1000 {
 		// do nothing LndMode = 0
-		Global gl_TargetLatLngBoost is ff_GeoConv(6,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// Just short of landing pad for boost back (atm will make stop short but if angle is wrong it can glide by about 2km)
-		Global gl_TargetLatLngSafe is ff_GeoConv(-0.25,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// overshoot landing pad
+		Global gl_TargetLatLngBoost is ff_GeoConv(1.5,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// Just short of landing pad for boost back (atm will make stop short but if angle is wrong it can glide by about 2km)
+		Global gl_TargetLatLngSafe is ff_GeoConv(-0.05,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// overshoot landing pad to help with landing burn and drag
 		set burn_Alt to 51000.	
 		set burn_end to 196. //196 at full throttle is 2:15
 		set burn_stp to 37.
@@ -216,10 +217,10 @@ WHEN TIME:SECONDS > dl_next THEN {
 		set overshoot to 0.
 	} else {
 		set LndMode to 1. // move to more agressive landing burn profile
-		Global gl_TargetLatLngBoost is ff_GeoConv(5,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// Just short of landing pad for boost back (atm will make stop short but if angle is wrong it can glide by about 2km)
+		Global gl_TargetLatLngBoost is ff_GeoConv(1.5,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// Just short of landing pad for boost back (atm will make stop short but if angle is wrong it can glide by about 2km)
 		Global gl_TargetLatLngSafe is ff_GeoConv(-0.15,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).// overshoot landing pad
 		set burn_Alt to 51000.
-		set burn_end to 190. //190 at full throttle is 2:19
+		set burn_end to 192. //190 at full throttle is 2:19
 		set burn_stp to 35.5.
 		set burn_stps to 1200.
 		Set AltstopDist to 1.
@@ -230,7 +231,7 @@ WHEN TIME:SECONDS > dl_next THEN {
 		set LndMode to 2. // move to more regular ASDS landing burn profile
 		SET TARGET TO "ASDS".
 		Set gl_TargetLatLng to target:GEOPOSITION.
-		Global gl_TargetLatLngSafe is ff_GeoConv(0.05,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).
+		Global gl_TargetLatLngSafe is ff_GeoConv(0.1,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).
 		Print "gl_TargetLatLng" + target:GEOPOSITION.
 		set burn_Alt to 60000.
 		set burn_end to 160.
@@ -243,7 +244,7 @@ WHEN TIME:SECONDS > dl_next THEN {
 		set LndMode to 3. // move to more agressive ASDS landing burn profile
 		SET TARGET TO "ASDS".
 		Set gl_TargetLatLng to target:GEOPOSITION.
-		Global gl_TargetLatLngSafe is ff_GeoConv(0.05,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).
+		Global gl_TargetLatLngSafe is ff_GeoConv(0.1,90,gl_TargetLatLng:lat,gl_TargetLatLng:lng).
 		Print "gl_TargetLatLng" + target:GEOPOSITION.
 		set burn_Alt to 65000.
 		set burn_end to 155.
@@ -370,7 +371,7 @@ Until Runmode = 100 {
 				If (LndMode > 1){
 					Set impactData to ff_impact_UTs(). //orbit only impact time in UT
 					Set impact to ff_ground_track(impactData["time"]). //GeoCord rotation adjusted
-					Set Diff to hf_geoDistance(impact,target:GEOPOSITION).
+					Set Diff to hf_geoDistance(impact,gl_TargetLatLngSafe).
 					Print"Diff: " + Diff.
 					if Diff < change {Set change to Diff.}
 					If ((Diff < 1000) or (Diff > change))and (sv_Stage1_dV < ship:velocity:orbit:mag){
@@ -399,7 +400,7 @@ Until Runmode = 100 {
 			Set impactData to ff_impact_UTs(). //orbit only impact time in UT
 			Print ff_ground_track(impactData["time"]). //GeoCord rotation adjusted
 			Set gl_TargetLatLng to target:GEOPOSITION. // Landing Pad Coords
-			Set gl_TargetLatLngBoost to target:GEOPOSITION. // Same as above and no need to provide extra safety
+			Set gl_TargetLatLngBoost to target:GEOPOSITION. // Same as above as no need to provide extra safety
 		}
 		RCS on.
 		Local englist is List().
@@ -500,10 +501,10 @@ Until Runmode = 100 {
 			}
 
 	//reduce to one engine allow more accurate shutoff
-			if (diff < (15000)) {
+			if (diff < (20000)) {
 				Print "Triming shutdown".
 				Print "Diff:" + Diff.
-				Lock Throttle to 0.7.
+				Lock Throttle to 0.4.
 				ff_engineTagOff("1DEC").
 				set freectrl to false.
 				set final_ster to ship:facing:vector. //maintain current alignment
@@ -722,12 +723,12 @@ Until Runmode = 100 {
 		Set SteeringManager:YAWTORQUEADJUST to 50.
 		set glideT0 to time:seconds.
 
-		set steeringmanager:maxstoppingtime to 10.
+		set steeringmanager:maxstoppingtime to 30. // was 10
 
 // PID setup: starts off leaning about 10 deg toward the target while the PID responds
 
-		set northPID to PIDLOOP(5, 0.3, 0, -15, 15).   // output is sideways push in m/s^2
-		set eastPID to PIDLOOP(5, 0.3, 0, -15, 15).
+		set northPID to PIDLOOP(8, 0.15, 0.05, -15, 15).   // output is sideways push in m/s^2
+		set eastPID to PIDLOOP(8, 0.15, 0.05, -15, 15). //(5, 0.3, 0, -15, 15).
 		lock steering to ster.
 
 		local aoaTilt is 15 * constant:degtorad.                                    // starting lean
@@ -740,10 +741,10 @@ Until Runmode = 100 {
 	//high altitude glide and fixed attitude for braking
 		until (trueRadar < 6000) {//or ( dist_offset < 100){ //set at 25000 or when landing point is within 100m
 
-			if time:seconds - glideT0 > 10 and steeringmanager:pitchtorqueadjust > 1 {
-				Set SteeringManager:PITCHTORQUEADJUST to 1.
-				Set SteeringManager:YAWTORQUEADJUST to 1.
-			}
+			// if time:seconds - glideT0 > 10 and steeringmanager:pitchtorqueadjust > 1 {
+			// 	Set SteeringManager:PITCHTORQUEADJUST to 1.
+			// 	Set SteeringManager:YAWTORQUEADJUST to 1.
+			// }
 
 			if (LndMode > 1){
 				Print "ASDS Tgt".			
@@ -974,7 +975,7 @@ function ff_pidSteer {
 	local tFall is hgt / max(-ship:verticalspeed, 1).
 	local reach is 0.88.                         // glide: share of straight-line travel
 	local tgo is tFall.
-	if burning { set reach to 0.65. set tgo to 2 * tFall. }
+	if burning { set reach to 0.65. set tgo to 2 * tFall. } //was 0.65 to be tuned based on the vessel and the landing conditions.
 	set tgo to max(tgo, 3).
 
 	// predicted miss from the pad, in metres
@@ -993,7 +994,7 @@ function ff_pidSteer {
 		return lookdirup(retro, facing:topvector).
 	}
 	local lim is 20.
-	if burning { set lim to 5. }
+	if burning { set lim to 10. }
 	if auth > 0 and ship:thrust > 1.3 * bodyF { set lim to 12. }
 	if auth > 0 { print "ENGINE " + auth. } else { print "BODY " + auth. }
 
@@ -1001,6 +1002,7 @@ function ff_pidSteer {
 	if side:mag < 0.01 { return lookdirup(retro, facing:topvector). }
 
 	print "req_lean " + round(min(lim, side:mag),1) + " pushN " + round(pushN,2) + " pushE " + round(pushE,2) + " auth " + round(auth,3) + " lim " + round(lim,1) + " tgo " + round(tgo,1) + " miss " + round(miss:mag,0).
+	print " angleErr " + round(steeringmanager:angleerror,1).
 
 	return lookdirup(retro + tan(min(lim, side:mag)) * side:normalized, facing:topvector).
 }
