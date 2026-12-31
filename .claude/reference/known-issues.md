@@ -7,7 +7,6 @@ Found by reading, at commit `84cf4fd`. **Nothing here has been run in kOS and no
 | Where | Problem | Effect |
 |---|---|---|
 | `Missions/Apollo CSM.ks` runmode 0.1 (73-90) | Never sets runmode 1.1 | After the booster separates the script ends: no antennas, no later steps |
-| `Missions/Apollo CSM.ks` 67-69 | `SaturnVAp11` missing from the booster tags | On that booster the CSM does not wait |
 | `Missions/LEM.ks` 88, 133 | `positionAt(ship, nextnode:eta)` and `eta:periapsis` need `time:seconds +` | Landing site worked out for the wrong time |
 | `Missions/LEM.ks` 3.0, `Landing_vac` `hf_LandingPIDControlLoop` | `sv_PIDThrott`, `sv_PIDNorth`, `sv_PIDEast`, `gl_GRAV`, `gl_surfaceElevation` never defined; `hf_fall()` called without its required argument; ship position read only once | Automatic hover landing stops with an error |
 | `Util_Engine` `ff_stage_delta_v` | RealFuels detected only if the stage holds HTP; otherwise it looks for stock fuels and finds none | Delta-v near zero, so `hot` and `half` staging trigger at once. Archer Mk1's second hot stage (XASR-1, no HTP once the RD-100 stage is gone) looks exposed |

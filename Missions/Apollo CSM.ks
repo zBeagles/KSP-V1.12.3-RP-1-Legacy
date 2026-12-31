@@ -72,22 +72,7 @@ Global boosterCPU3 is "SaturnV".
 Print "Waiting for activation".
 //wait for active
 if runMode = 0.1 { 
-	Local holdload is false. 
-	until holdload = true {
-		Set holdload to true. //reset to true and rely on previous stage to turn false
-		local PROCESSOR_List is list().
-		LIST PROCESSORS IN PROCESSOR_List. // get a list of all connected cores
-		for Processor in PROCESSOR_List {
-			if (Processor:TAG = boosterCPU) or (Processor:TAG = boosterCPU1) or (Processor:TAG = boosterCPU2) or (Processor:TAG = boosterCPU3){ //checks to see if previous stage is present
-				Set holdload to false.
-			}
-		}
-		wait 0.1.
-		If alt:radar < 50000 { //check for automatic abort conditions during ascent below 50,000m, above this it can be manually activiated.
-			ff_CheckAbort().
-		}
-		//Print holdload.
-	}
+	ff_waitForSep(list(boosterCPU, boosterCPU1, boosterCPU2, boosterCPU3), { if alt:radar < 50000 { ff_CheckAbort(). } }).
 }
 
 if runMode = 1.1 { 

@@ -253,3 +253,6 @@ No functions.
 | `ff_Science` | 286 | one_use IS TRUE, overwrite IS FALSE | - |
 | `hf_360AngDiff` | 310 | a, b | - |
 | `hf_180AngDiff` | 315 | a, b | - |
+| `ff_announceBooster` | 329 | none | all boosters except SaturnVAp11, LunaReturnDescent |
+| `hf_hasCPU` | 339 | cpuTag | - |
+| `ff_waitForSep` | 352 | boosters is list(), whileWaiting is { } | payload scripts |

@@ -1,3 +1,4 @@
+// NEEDS (load these in the calling script): Util_Orbit, Util_Vessel, Util_Engine
 
 
 //Most components of this file are self researched with some with ideas sourced from https://github.com/KK4TEE/kOSPrecisionLand

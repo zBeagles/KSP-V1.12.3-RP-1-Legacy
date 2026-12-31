@@ -134,6 +134,7 @@ FOR file IN LIST(
 		RUNONCEPATH("0:/Library/" + file).
 		wait 0.001.	
 	}
+ff_announceBooster().
 ff_partslist(). //stand partslist create
 
 ///////////////////////////Lift Off Start up /////////////////////////////////////////////////////////////////////////////////////
@@ -276,6 +277,7 @@ function first {
 	Print ship:drymass.
 	SET STEERINGMANAGER:MAXSTOPPINGTIME TO 0.10.
 
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="APS" { 
 			eng:shutdown.
@@ -326,6 +328,7 @@ function forth {
 				//KUniverse:PAUSE(). //DEBUG
 			}
 			//shutdown engine but keep throttle up for APS
+			LIST ENGINES IN engList.
 			FOR eng IN engList { 
 				IF eng:TAG ="J-2F" { 
 					eng:shutdown.
@@ -336,6 +339,7 @@ function forth {
 			ff_PrintLine("Orbit Refining",3).
 			set peg_step to 1000.
 			//APS ullage command
+			LIST ENGINES IN engList.
 			FOR eng IN engList { 
 				IF eng:TAG ="APS" { 
 					eng:activate.
@@ -351,6 +355,7 @@ function forth {
 				wait 0.001.
 			}
 			//Shutdown APS
+			LIST ENGINES IN engList.
 			FOR eng IN engList { 
 				IF eng:TAG ="APS" { 
 					eng:shutdown.

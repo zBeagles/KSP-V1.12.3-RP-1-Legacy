@@ -34,7 +34,11 @@ Exceptions: the `F91*` files, `SaturnVAp11.ks`, `-F92.ks` and `-Apollo LEM copy.
 
 ## Handoff between processors
 
-Payload scripts loop until no processor on the vessel has the booster's tag. Staging the booster away releases them. Tag comparison is exact apart from case.
+Every booster calls `ff_announceBooster()` (Util_Vessel) at start-up, which sends `lexicon("booster", tag)` to the other processors. `SaturnVAp11` loads no libraries and has the same lines inline. `LunaReturnDescent` also announces, because `LunaReturn` waits for it.
+
+Payload scripts call `ff_waitForSep(list(boosterCPU, ...))`. It returns once no announced or listed tag is aboard. On the pad with other processors aboard it also waits until something has been announced or a listed tag is present. Manual staging is detected the same way. Tag comparison is exact apart from case.
+
+The listed tags are a safety net for the case where no message arrives:
 
 | Payload script | Waits for tag |
 |---|---|
@@ -47,9 +51,7 @@ Payload scripts loop until no processor on the vessel has the booster's tag. Sta
 | -Apollo LEM copy | `Atlas3` (no such script) |
 | LEM | none; started by hand from a runmode |
 
-If a payload flies on a booster whose tag is not in its list, it does not wait: it runs on the pad.
-
-There is no message passing between processors. This tag check is the only link.
+A new booster script must call `ff_announceBooster()`; payload lists then need no change. Not yet run in KSP (from reading).
 
 ## Flow by vehicle
 

@@ -1,3 +1,4 @@
+// NEEDS (load these in the calling script): nothing
 
 ///// Dependant libraies
 
@@ -17,12 +18,15 @@
 		// ff_Avionics_on,
 		// ff_clearLine,
 		// ff_Alarm
+		// ff_announceBooster,
+		// ff_waitForSep
 
 ///////////////////////////////////////////////////////////////////////////////////
 ///// List of helper functions that are called internally
 ///////////////////////////////////////////////////////////////////////////////////
 // hf_360AngDiff
 // hf_180AngDiff
+// hf_hasCPU
 
 /////////////////////////////////////////////////////////////////////////////////////	
 //File Functions	
@@ -315,4 +319,64 @@ Function hf_360AngDiff{
 Function hf_180AngDiff{
 	Parameter a, b.
 	return 90 - abs(abs(a-b)-90). 
+}
+
+/////////////////////////////////////////////////////////////////////////////////////
+// Booster / payload handoff
+/////////////////////////////////////////////////////////////////////////////////////
+
+// Booster: call once at start-up, so every other processor knows to wait for this one.
+function ff_announceBooster {
+	local cpus is list().
+	list processors in cpus.
+	for p in cpus {
+		if p:tag <> core:part:tag {
+			p:connection:sendmessage(lexicon("booster", core:part:tag)).
+		}
+	}
+}
+
+function hf_hasCPU {
+	parameter cpuTag.
+	local cpus is list().
+	list processors in cpus.
+	for p in cpus {
+		if p:tag = cpuTag { return true. }
+	}
+	return false.
+}
+
+// Payload: returns once every booster it knows of has left the vessel.
+// boosters = tags to wait for even if no message arrives.
+// whileWaiting = run on every pass, e.g. an abort check.
+function ff_waitForSep {
+	parameter boosters is list(), whileWaiting is { }.
+	local waitFor is boosters:copy.
+	local heard is false.
+	local done is false.
+	until done {
+		until core:messages:empty {
+			local msg is core:messages:pop:content.
+			if msg:istype("Lexicon") {
+				if msg:haskey("booster") {
+					waitFor:add(msg["booster"]).
+					set heard to true.
+				}
+			}
+		}
+		local aboard is false.
+		for t in waitFor {
+			if hf_hasCPU(t) { set aboard to true. }
+		}
+		local cpus is list().
+		list processors in cpus.
+		// On the pad with other processors aboard, wait until a booster has announced itself
+		// or a listed one has been seen, so a slow booster cannot be missed.
+		local unsure is ship:status = "PRELAUNCH" and cpus:length > 1 and not heard.
+		if not aboard and not unsure { set done to true. }
+		else {
+			whileWaiting().
+			wait 0.1.
+		}
+	}
 }

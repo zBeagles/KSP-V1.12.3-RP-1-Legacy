@@ -17,6 +17,7 @@ FOR file IN LIST(
 		RUNONCEPATH("0:/Library/" + file).
 		wait 0.001.	
 	}
+ff_announceBooster().
 
 ///preset trim values
 	global up_trim is -30. // m/s when to stick only upright on landing-30
@@ -39,16 +40,14 @@ FOR file IN LIST(
 	Global SurfArea is 10.
 
 //Landing values
-	local landFrac is 0.75.   // throttle fraction planned for the burn ideally 0.75 but can be adjusted to 0.8 for more agressive landing
-	local landCdA is 15.      // drag area m2, tune to the craft specifics
-	local landSpool is 1.5.   // engine start-up seconds specific to the engines
-
-	local landIsp is 285.                 // fallback if the engine is not found
+	local land is lexicon("frac", 0.75, "cda", 15, "spool", 1.5, "isp", 285).
+	// frac: throttle planned for the burn (0.8 is more aggressive). cda: drag area m2.
+	// spool: engine start-up s. isp: fallback if the engine is not found.
 	LIST ENGINES IN landEngs.
 	FOR e IN landEngs {
-		IF e:TAG = "1DC" { set landIsp to e:SLISP. }
+		IF e:TAG = "1DC" { set land["isp"] to e:SLISP. }
 	}
-	print "landIsp = " + landIsp.
+	print "landIsp = " + land["isp"].
 
 
 //Target Offsets
@@ -732,7 +731,7 @@ Until Runmode = 100 {
 		lock steering to ster.
 
 		local aoaTilt is 15 * constant:degtorad.                                    // starting lean
-		local aoaAuth is (ship:availablethrust * landFrac - ship:q * 101.325 * 25) / ship:mass * constant:degtorad.
+		local aoaAuth is (ship:availablethrust * land["frac"] - ship:q * 101.325 * 25) / ship:mass * constant:degtorad.
 		local aoaPush is aoaTilt * aoaAuth.                                         // sideways push in m/s^2 that gives that lean
 		local aoaDir is vxcl(up:vector, gl_TargetLatLngSafe:altitudeposition(0)):normalized.
 		set northPID:setpoint to -aoaPush * vdot(aoaDir, heading(0,0):vector).      // setpoint sets the starting output
@@ -783,7 +782,7 @@ Until Runmode = 100 {
 		LOG "time_s,radar_m,vspeed_ms,speed_ms,mass_t,throttle,avail_kN,thrust_kN,stopDist_m,maxDecel_ms2,idealThr,burnStop_m,target_err_m" TO "0:/f91_burn.csv".
 
 				
-		until ff_burnStopAlt(trueRadar, ship:availablethrust * landFrac, landIsp, landCdA, landSpool) < 10 {
+		until ff_burnStopAlt(trueRadar, ship:availablethrust * land["frac"], land) < 10 {
 			//CRS-11 4.5km and 305 m/s at 07:10 mm:ss
 			//AX-2 4000 and 345 m/s at 07:17
 
@@ -829,7 +828,7 @@ Until Runmode = 100 {
 			set vd3 to vecdraw(v(0,0,0), SHIP:GEOPOSITION:position:vec, yellow, "shadow", 1.0, true, 0.2).
 			set vd4 to vecdraw(v(0,0,0), L_impact:ALTITUDEPOSITION(0):vec, red, "L_Landing", 1.0, true, 0.2).
 			
-			LOG (round(time:seconds,2)) + "," + round(trueRadar,1) + "," + round(ship:verticalspeed,1) + "," + round(ship:velocity:surface:mag,1) + "," + round(ship:mass,2) + "," + round(throttle,3) + "," + round(ship:availablethrust,0) + "," + round(ship:thrust,0) + "," + round(stopDist,1) + "," + round(maxDecel,2) + "," + round(idealThrottle,3) + "," + round(ff_burnStopAlt(trueRadar, ship:availablethrust*landFrac, landIsp, landCdA, landSpool),1) + "," + round(hf_geoDistance(SHIP:GEOPOSITION, gl_TargetLatLngSafe),1) TO "0:/f91_burn.csv".
+			LOG (round(time:seconds,2)) + "," + round(trueRadar,1) + "," + round(ship:verticalspeed,1) + "," + round(ship:velocity:surface:mag,1) + "," + round(ship:mass,2) + "," + round(throttle,3) + "," + round(ship:availablethrust,0) + "," + round(ship:thrust,0) + "," + round(stopDist,1) + "," + round(maxDecel,2) + "," + round(idealThrottle,3) + "," + round(ff_burnStopAlt(trueRadar, ship:availablethrust * land["frac"], land),1) + "," + round(hf_geoDistance(SHIP:GEOPOSITION, gl_TargetLatLngSafe),1) TO "0:/f91_burn.csv".
 
 			wait 0.1.
 		}

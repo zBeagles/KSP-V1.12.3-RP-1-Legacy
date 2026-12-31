@@ -137,6 +137,7 @@ FOR file IN LIST(
 		RUNONCEPATH("0:/Library/" + file).
 		wait 0.001.	
 	}
+ff_announceBooster().
 ///////////////////////////Lift Off Start up /////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -158,6 +159,7 @@ If runmode = 0{
 	Global Base_alt is alt:radar.
  	ff_GravityTurnAoA(gv_intAzimith, "fuelnostage", 0.0, 0.15, 1).// operate until 15% fuel fraction then shut down engine	
 	Print "CECO "+ (time:seconds - liftoff).//135s
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="F1-C"{ 
 			eng:shutdown. 
@@ -179,6 +181,7 @@ If runmode = 0{
 	Print "Altitude: " + altitude.
 	Print ship:mass.
 	Print ship:drymass.
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="F1-4" or eng:TAG ="F1-2" or eng:TAG ="F1-1" or eng:TAG ="F1-3" or eng:TAG ="F1-C"{ 
 			eng:shutdown. 
@@ -282,6 +285,7 @@ If runmode = 1.1{
 	}
 	Print "EMR setup".
 	Print "finding J-2".// DEBUG
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="J-2F" { 
 			Print "J-2 found".
@@ -307,6 +311,7 @@ If runmode = 1.1{
 	until time:seconds > (startTime -20){
 		wait 1.
 	}
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="J-2F" { 
 			eng:shutdown.
@@ -323,11 +328,13 @@ If runmode = 1.1{
 	wait until time:seconds >= (starttime).
 	lock Throttle to 1.
 	Print "Engine Start".
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="APS" { 
 			eng:shutdown.
 		}
 	}
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="J-2F" { 
 			eng:activate.
@@ -340,6 +347,7 @@ If runmode = 1.1{
 	until time:seconds > (startTime +116){
 		wait 1.
 	}
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="J-2F" { 
 			Local M is eng:GETMODULE("EMRController").
@@ -356,6 +364,7 @@ If runmode = 1.1{
 	lock throttle to 0.
 	unlock steering.
 	RCS off.
+	LIST ENGINES IN engList.
 	FOR eng IN engList { 
 		IF eng:TAG ="J-2F" { 
 			eng:shutdown.
@@ -402,6 +411,7 @@ function second {
 	// SECO and IGM phase 3
 	if (PEG_I = 4) and ff_Flameout("fuelnostage", 0.0, 0.012, 1){ //548  		// SECO at 1.2% fuel fraction then shut down all engines
 		Set SteerLex["tau_lock"] to true.
+		LIST ENGINES IN engList.
 		FOR eng IN engList { 
 			IF eng:IGNITION ="true"{ 
 				eng:shutdown. 
@@ -420,6 +430,7 @@ function second {
 		wait until stage:ready.
 		Stage.
 		RCS on.
+		LIST ENGINES IN engList.
 		FOR eng IN engList { 
 			IF eng:TAG ="APS" { 
 				eng:shutdown.
@@ -507,6 +518,7 @@ function forth {
 				//KUniverse:PAUSE(). //DEBUG
 			}
 			//shutdown engine but keep throttle up for APS
+			LIST ENGINES IN engList.
 			FOR eng IN engList { 
 				IF eng:TAG ="J-2F" { 
 					eng:shutdown.
@@ -517,6 +529,7 @@ function forth {
 			ff_PrintLine("Orbit Refining",3).
 			set peg_step to 1000.
 			//APS ullage command
+			LIST ENGINES IN engList.
 			FOR eng IN engList { 
 				IF eng:TAG ="APS" { 
 					eng:activate.
@@ -532,6 +545,7 @@ function forth {
 				wait 0.001.
 			}
 			//Shutdown APS
+			LIST ENGINES IN engList.
 			FOR eng IN engList { 
 				IF eng:TAG ="APS" { 
 					eng:shutdown.
