@@ -60,6 +60,7 @@ Usual sequence: `ff_preLaunch` -> `ff_liftoff` -> `ff_liftoffclimb` -> `ff_Gravi
 
 ## Util_Vessel
 
+- `ff_announceBooster()` / `ff_waitForSep(boosters, whileWaiting)`: the booster/payload handoff; see `architecture.md`.
 - `ff_partslist(tag)`: collects parts whose name tag equals `tag`. The default `""` means **all untagged parts**, so tagging a tank removes it from the default delta-v figure.
 - `ff_Avionics_on/off`: acts on the first part with the same part name as the core, which may not be the core itself if the craft has two alike.
 - `ff_COMMS`: activates RemoteTech antennas and extends deployable ones. Does nothing if dynamic pressure is still above the limit at the moment of the call; it does not wait.

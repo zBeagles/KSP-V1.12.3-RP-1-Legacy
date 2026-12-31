@@ -1,3 +1,4 @@
+// NEEDS (load these in the calling script): nothing
 
 //http://www.bogan.ca/orbits/kepler/orbteqtn.html
 //https://en.wikipedia.org/wiki/Orbital_mechanics

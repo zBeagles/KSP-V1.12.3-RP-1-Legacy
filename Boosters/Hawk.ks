@@ -72,6 +72,7 @@ FOR file IN LIST(
 		RUNONCEPATH("0:/Library/" + file).
 		wait 0.001.	
 	}
+ff_announceBooster().
 ff_partslist(). //stand partslist create
 
 if runMode = 0.1 { 

@@ -81,22 +81,7 @@ ff_partslist(). //standard partslist create
 Print "Waiting for activation".
 //wait for active
 
-Local holdload is false. 
-until holdload = true {
-	Set holdload to true. //reset to true and rely on previous stage to turn false
-	local PROCESSOR_List is list().
-	LIST PROCESSORS IN PROCESSOR_List. // get a list of all connected cores
-	for Processor in PROCESSOR_List {
-		if Processor:TAG = boosterCPU{ //checks to see if previous stage is present
-			Set holdload to false.
-			//Print holdload.
-		}
-	}
-	wait 0.1.
-	If alt:radar < 50000 { //check for automatic abort conditions during ascent below 50,000m, above this it can be manually activiated.
-		ff_CheckAbort().
-	}
-}
+ff_waitForSep(list(boosterCPU), { if alt:radar < 50000 { ff_CheckAbort(). } }).
 Print "Atlas1 active".
 wait 0.25.
 	Set SHIP:CONTROL:PILOTMAINTHROTTLE to 0.

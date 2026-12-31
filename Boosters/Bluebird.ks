@@ -64,6 +64,7 @@ FOR file IN LIST(
 		RUNONCEPATH("0:/Library/" + file).
 		wait 0.001.	
 	}
+ff_announceBooster().
 
 if runMode = 0.1 { 
 	Print "Run mode is:" + runMode.

@@ -1,3 +1,4 @@
+// NEEDS (load these in the calling script): nothing
 
 /////Dependant libraies
 
@@ -209,6 +210,7 @@ Function ff_Abort {
 		}
 	}
 	//Local englist is List().
+	local engList is list().
 	LIST engines IN engList.
 	FOR eng IN engList { 
 		If eng:IGNITION {

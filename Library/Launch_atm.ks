@@ -1,3 +1,4 @@
+// NEEDS (load these in the calling script): Util_Vessel, Util_Engine
 
 ///////////////////////////////////////////////////////////////////////////////////
 ///// List of functions that can be called externally
@@ -26,6 +27,7 @@ Function ff_preLaunch {
 	LOCK STEERING TO r(up:pitch,up:yaw,facing:roll). //this is locked in current pointing poistion until the clamps are relased
 	Print "Current Stage:" + STAGE:NUMBER.
 	//Set the Gimbal limit for engines where possible
+	local engList is list().
 	LIST ENGINES IN engList. //Get List of Engines in the vessel
 	FOR eng IN engList {  //Loops through Engines in the Vessel
 		//IF eng:STAGE = STAGE:NUMBER { //Check to see if the engine is in the current Stage, Note this is only used if you want a specific stage gimbal limit, otherwise it is applied to all engines

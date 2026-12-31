@@ -323,6 +323,13 @@ Global tS2 is 80.0.
 Global tS3 is 115.0.
 Global dtf is 0.
 
+// Tell the other processors to wait until this booster has gone (same as ff_announceBooster in Util_Vessel)
+local cpus is list().
+list processors in cpus.
+for p in cpus {
+	if p:tag <> core:part:tag { p:connection:sendmessage(lexicon("booster", core:part:tag)). }
+}
+
 If runmode = 0{
 	Wait 1. //Alow Variables to be set and Stabilise pre launch
 	PRINT "Prelaunch.".

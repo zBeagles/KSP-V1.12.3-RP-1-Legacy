@@ -69,18 +69,7 @@ ff_partslist(). //standard partslist create
 Print "Waiting for activation".
 //wait for active
 
-Local holdload is false. 
-until holdload = true {
-	Set holdload to true. //reset to true and rely on previous stage to turn false
-	local PROCESSOR_List is list().
-	LIST PROCESSORS IN PROCESSOR_List. // get a list of all connected cores
-	for Processor in PROCESSOR_List {
-		if Processor:TAG = boosterCPU{ //checks to see if previous stage is present
-			Set holdload to false.
-		}
-	}
-	wait 0.2.
-}
+ff_waitForSep(list(boosterCPU)).
 Print "ZeusGeo active".
 wait 0.25.
 

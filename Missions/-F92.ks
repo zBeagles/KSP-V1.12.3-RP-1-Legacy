@@ -12,22 +12,12 @@ set wndw:y to 120.
 
 //Liftoff
 
+RUNONCEPATH("0:/Library/Util_Vessel.ks").
 Global boosterCPU is "F91".
 
 Print "Waiting for activation".
 //wait for active
-Local holdload is false. 
-until holdload = true {
-	Set holdload to true. //reset to true and rely on previous stage to turn false
-	local PROCESSOR_List is list().
-	LIST PROCESSORS IN PROCESSOR_List. // get a list of all connected cores
-	for Processor in PROCESSOR_List {
-		if Processor:TAG = boosterCPU{ //checks to see if previous stage is present
-			Set holdload to false.
-		}
-	}
-	wait 0.2.
-}
+ff_waitForSep(list(boosterCPU)).
 Print "F92 active".
 RCS on.
 SAS on.

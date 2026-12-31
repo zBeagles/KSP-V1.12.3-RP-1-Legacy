@@ -1,3 +1,4 @@
+// NEEDS (load these in the calling script): nothing, but call ff_partslist() (Util_Vessel) before ff_stage_delta_v
 
 ///////////////////////////////////////////////////////////////////////////////////
 ///// List of functions that can be called externally
@@ -18,6 +19,7 @@
 FUNCTION ff_FLAMEOUT {
 	PARAMETER Ullage is "RCS", stagewait is 0.5, ResFrac is 0.995, Stage_offset is 0.
 	local engine_count is 0.
+	local engList is list().
 	local EnginesFlameout is 0.
 	local flameout is false.
 	
@@ -184,6 +186,7 @@ local isp is 0. // Engine ISP (s)
 local RSS is False.
 local fuelmass is 0.
 	// obtain ISP
+	local engList is list().
 	LIST engines IN engList.
 	for en in engList 
 	if en:ignition and not en:flameout {

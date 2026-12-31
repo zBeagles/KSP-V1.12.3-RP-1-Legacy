@@ -1,11 +1,7 @@
 
 //Credits:own
 
-/////Dependant libraies
-	"Util_Engine".
-	"Util_Vessel".
-	"Util_Orbit". 
-	"Util_Landing".
+// NEEDS (load these in the calling script): Util_Engine, Util_Vessel, Util_Orbit, Util_Landing
 ///////////////////////////////////////////////////////////////////////////////////
 ///// List of functions that can be called externally
 ///////////////////////////////////////////////////////////////////////////////////
@@ -190,15 +186,15 @@
 ///////////////////////////////////////////////////////////////////////////////////	
 
 	function ff_burnStopAlt { // height left over if the burn starts now
-	parameter hgt, thr, isp, cda is 10, spool is 1.5.
+	parameter hgt, thr, land. // land = lexicon("isp", s, "cda", m2, "spool", s)
 	local spd is -ship:verticalspeed.
 	local mss is ship:mass.                                  // t
-	local flow is thr / (isp * 9.80665).                     // t/s
+	local flow is thr / (land["isp"] * 9.80665).                     // t/s
 	local dt is 0.5.
-	set hgt to hgt - spd * spool.
+	set hgt to hgt - spd * land["spool"].
 	until spd <= 0 or hgt < -3000 {
 		local rho is 1.225 * constant:e^(-max(hgt,0)/8500).
-		local drag is 0.5 * rho * cda * spd^2 / 1000.         // kN, Cd x area = 10 m2, tune
+		local drag is 0.5 * rho * land["cda"] * spd^2 / 1000.         // kN, Cd x area = 10 m2, tune
 		set hgt to hgt - spd * dt.
 		set spd to spd - ((thr + drag) / mss - 9.81) * dt.
 		set mss to mss - flow * dt.
