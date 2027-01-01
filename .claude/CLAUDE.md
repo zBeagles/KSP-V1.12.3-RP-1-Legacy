@@ -29,6 +29,7 @@ All paths are under `.claude/`.
 
 ## Rules when changing scripts
 
+- Formatting: follow `.claude/skills/ks-format/formatting.md`. Pull requests are checked by `.github/workflows/ks-format.yml`.
 - Check `known-issues.md` first. Some odd code is correct (`ff_quadraticPlus`), and some plausible code has never worked.
 - Library functions are shared: check "Called by" in the function index before changing a signature or a default.
 - Changing a booster's name tag or filename also means changing `boosterCPU` in each payload script that waits for it.
